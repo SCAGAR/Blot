@@ -1001,6 +1001,11 @@ html.caps .fmt { min-height: 54px; }
 .guide .gb { padding: 0 2px 14px; } .guide .gb p { line-height: 1.55; }
 .guide figure { margin: 10px 0; } .guide figure img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
 .guide figcaption { font-size: .82em; color: var(--mut); margin-top: 4px; }
+.guide .gb { max-width: 68ch; } .guide .gb h4 { margin: 18px 0 6px; font-size: 1em; } .guide .gb > h4:first-child { margin-top: 4px; }
+.guide .gb p { margin: 0 0 10px; } .guide .gb :is(ul, ol) { margin: 0 0 12px; padding-left: 22px; } .guide .gb li { margin: 5px 0; line-height: 1.5; }
+.guide .g-tip { border-left: 3px solid var(--acc); padding: 6px 0 6px 12px; }
+.guide dl { margin: 0 0 12px; } .guide dl div { display: flex; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); } .guide dl div:first-child { border-top: 0; }
+.guide dt { flex: 0 0 150px; } .guide dd { margin: 0; flex: 1; } .guide kbd { font: 600 .88em var(--sans); }
 
 /* the formatting toolbar can be tucked away */
 .ed-pane { position: relative; }

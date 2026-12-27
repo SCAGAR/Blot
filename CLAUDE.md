@@ -25,7 +25,7 @@ Blot is a personal Scrivener replacement: an offline-first writing PWA for long-
 - Tests are Playwright scripts in `test/*.mjs` using `test/lib.mjs`. Serve with `node test/serve.mjs` (port 8123), then `node test/<name>.mjs`. Most print `ALL PASSED`; dialogs, guideshots, mapshot, hero, reload, smoke, shots2 just need 0 fails. `linkpic.mjs` needs a small PNG at `/tmp/red.png`.
 - Add or update a test for every change, and run the whole suite before shipping.
 - **Deploy = GitHub Pages from the repo root of `main`.** After building, copy `dist/*` to the repo root (index.html, sw.js, manifest.webmanifest, icons) and commit them with the source. `dist/` and `node_modules/` are gitignored.
-- For each release: bump `VERSION` in `src/version.js` (date format `2026.MM.DD`, add a suffix if two ship on one day), add a NEWS entry in plain words, add a section to `NOTES.md`, and update `guide.jsx` when a feature changes how something is used.
+- For each release: bump `VERSION` in `src/version.js` (date format `2026.MM.DD`, add a suffix if two ship on one day), add a NEWS entry in plain words, add a section to `NOTES.md`, and update `guide.jsx` when a feature changes how something is used (`node test/guideshots.mjs save` retakes its pictures; build again after).
 
 ## Working style
 - Explain changes in plain, short language. After a deploy, remind the user to tap **Reload** in Blot.

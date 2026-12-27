@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
 export const VERSION = '2026.12.27c';
 export const NEWS = [
+  'The user guide (Settings, Guide) is rewritten: short steps, new pictures, a search box, and a list of keyboard shortcuts. It now covers everything, including handwriting, card stacks, checking, compiling and backups.',
   'Notes open in a floating box. Tap a pencil mark, in focus mode, the normal view or the manuscript view: the page stays where it is, and you can drag the box by its top. In it you can change the note, highlight its words in any colour (or none), delete the note, and link the words to another scene, chapter or wiki page. Tap a link to go there; the other end lists what links to it in its Notes tab.',
   'Editing time follows you between devices. A session you pause on one device shows its time on the others, where you can carry on with it or finish it. Each device needs this version.',
   'Swipe to open the side panels: right across the page for the binder, left for the inspector, and the other way to put one away. Settings, Look can turn it off.',

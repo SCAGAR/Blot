@@ -1,101 +1,356 @@
-// The user guide, inside Settings. Pictures are small screenshots baked in at build time.
+// The user guide, inside Settings. Pictures are small screenshots baked in at build time (test/guideshots.mjs makes them).
+// Kinds of item: h (small heading), p, ul, ol, tip, keys ([key, what it does]), img (picture name, caption). **bold** works in all text.
 import { useState } from 'preact/hooks';
 import { GUIDE_IMGS } from './guideimgs.js';
 
-const SECTIONS = [
+export const SECTIONS = [
   ['start', 'Getting started', [
-    ['p', 'Blot keeps your book as scenes inside folders. The folder that holds scenes is a chapter; folders above chapters are arcs or parts. The binder on the left is your table of contents. Tap a scene to write in it.'],
-    ['img', 'binder', 'The binder, editor and inspector.'],
-    ['p', 'Press Enter for a new paragraph. Shift+Enter breaks the line but stays in the same paragraph, which suits status screens, letters and verse; it compiles and copies to Royal Road as one paragraph with a line break. Backspace at the start of that line joins it back.'],
-    ['p', 'Choose a project folder in Settings, Files and backups. Blot then saves every scene as a Markdown file there and never deletes your text: if a scene changed in two places, the other copy goes to History.'],
-    ['p', 'The row of small buttons under the project name is the binder toolbar. Each has a caption when there is room. Drag the edge of the binder or the inspector to make it wider or narrower (double-tap the edge to reset); a narrow binder shows the buttons without captions. Turn captions off altogether in Settings, Look.'],
-    ['p', 'The formatting toolbar above the text can be tucked away with the arrow at its right end. Bring it back with the small tab at the top of the page. Right-click selected text (or press the S Pen button) for a menu with cut, copy, paste, bold, italic, highlight and text colours, a note, the wiki, links, pictures and spelling fixes. With only your finger, select text or tap a misspelled word: a round ⋯ button appears beside it and opens the same menu.'],
-    ['p', 'Tidy, in the formatting bar or the text menu, removes empty lines between paragraphs (and stray slashes left by the keyboard) or fixes double spaces, in this scene, this chapter or the whole book. It shows how many it will fix, keeps a copy in History, and has Undo on its message.'],
-    ['p', 'Empty lines you leave between paragraphs stay, and compile as empty lines. Settings, Look, Space between paragraphs changes the usual gap.'],
-    ['p', 'Links and pictures: select words and press Link to link them to a web page (Ctrl-click a link to open it). Picture puts an image where the cursor is. Both come out in Word, ePub and web page compiles.'],
-    ['p', 'In the binder, Shift-click picks a run of chapters or scenes and Ctrl- or Alt-click adds one more. On the tablet, “Pick several” at the foot of the binder shows tick boxes. A bar then lets you move them, set a status or label, or trash them. Every move in the binder has an Undo on its message.'],
+    ['p', 'Blot keeps your book as scenes inside folders. A folder that holds scenes is a chapter. Folders above chapters are arcs, sub-arcs or parts.'],
+    ['img', 'binder', 'The binder on the left, your page in the middle, the inspector on the right.'],
+    ['h', 'First steps'],
+    ['ol', [
+      'Open **Settings, Files and backups** and choose a folder for this project. Every scene is then saved there as a Markdown file.',
+      'Below that, choose a **backup folder**, on an SD card if you have one.',
+      'Tap a scene in the binder and write. **+ Scene** and **+ Folder** at the foot of the binder add more.',
+    ]],
+    ['h', 'The screen'],
+    ['ul', [
+      '**Binder** (left): your book, your notes and the trash. The row of small buttons under the project name opens Search, Stats, Outline, Wiki, Release, Compile and Settings.',
+      '**Top bar**: how you see the page (write, handwrite, side by side), Writing or Editing, Read, focus mode, and the inspector button at the far right.',
+      '**Formatting bar**: above the text. The arrow at its right end hides it; the small tab at the top of the page brings it back.',
+      '**Inspector** (right): details, notes, marks, checks, wiki names and history for whatever is open.',
+      '**Status bar** (bottom): word counts, the last backup and today’s goal.',
+    ]],
+    ['p', 'Tap the project name at the top of the binder to switch project, start a new one, or open one from its folder.'],
+    ['tip', 'Looking for something? Type it in the search box at the top of this guide.'],
   ]],
-  ['read', 'Reading the book', [
-    ['p', 'The book button at the top opens Read: the book as pages, starting at the chapter you are in, with no editing. Tap the right third of the screen or swipe left for the next page; the left third or a swipe right goes back. The arrow keys, Page Up and Page Down, and Space work too, and so do volume keys on devices that pass them to the browser. Tap the middle to show or hide the bar: A− and A+ change the text size, E-ink makes it plain black on white, Chapters jumps to another chapter and Edit goes back to writing. Esc or the back swipe closes it, and it remembers your page.'],
+  ['write', 'Writing', [
+    ['h', 'Paragraphs and line breaks'],
+    ['p', '**Enter** starts a new paragraph. **Shift+Enter** breaks the line but stays in the same paragraph, which suits status screens, letters and verse. Backspace at the start of that line joins it back.'],
+    ['p', 'Empty lines you leave between paragraphs stay, and compile as empty lines. To change only the usual gap on screen, use **Space between paragraphs** under **Page**.'],
+    ['p', 'A line starting with **#** is a heading and one starting with **>** is a quote. A line with only **---** is a scene break.'],
+    ['h', 'The text menu'],
+    ['p', 'It has cut, copy, paste, bold, italic, colours, notes, links, the wiki and spelling fixes. To open it:'],
+    ['ul', [
+      '**Mouse**: right-click.',
+      '**S Pen**: press the pen’s button.',
+      '**Finger**: select text, or tap a misspelled word, then tap the round **⋯** button that appears beside it.',
+    ]],
+    ['h', 'Start the next scene'],
+    ['p', 'Press **Next scene** (Ctrl+Shift+Enter). Everything after the cursor moves into a new scene right after this one. **Undo** on the message joins the two again and keeps anything you typed since.'],
+    ['h', 'Web links and pictures'],
+    ['p', 'Select words and press **Link** to link them to a web page; Ctrl-click opens it. **Picture** puts an image where the cursor is. Both come out in Word, ePub and web page files.'],
+    ['h', 'Tidy'],
+    ['p', '**Tidy** removes empty lines between paragraphs, or fixes double spaces, in this scene, this chapter or the whole book. It says how many it will fix, keeps a copy in History, and has Undo on its message.'],
   ]],
-  ['mark', 'Highlights, colour and notes', [
-    ['p', 'Select text, then use the marker button in the toolbar. The small arrow next to it picks red, yellow, green, blue or purple. Pick the same colour again to remove it. The colour-type button changes the letters themselves to red, yellow or green.'],
-    ['img', 'markup', 'Highlights are filled; notes are small marks above the text.'],
-    ['p', 'A note is a small mark just after the words it is about. Adding a note to selected text does not highlight it; highlight first if you want both, and the note then takes the highlight’s colour. Tap the mark to read or edit the note: the words it is about are washed in purple while it is open. The Notes tab lists every note in the scene with its words; tap one to go to it. Notes never appear in compiled text.'],
-    ['p', 'Hotkeys: Ctrl+H highlight, Ctrl+M or Ctrl+N note, Ctrl+Shift+Enter start the next scene from the cursor. “To wiki” sends the selected text to a new wiki page.'],
+  ['look', 'Page, margins and themes', [
+    ['h', 'Use more of the screen'],
+    ['ol', [
+      'Tap **Page** in the formatting bar.',
+      'Tick **Fill the screen**. The text now uses all the room between the side panels.',
+      'Raise **Margins** until the lines are a comfortable length.',
+    ]],
+    ['img', 'page', 'The Page box.'],
+    ['p', 'Tap **−** or **+**, hold it to keep going, or tap the number and type your own. Line spacing, paragraph gap and text size are there too. These settings stay on this device, so the tablet, phone and PC can each have their own. Focus mode has its own margins, line spacing and page width.'],
+    ['h', 'Themes'],
+    ['p', 'Pick one in **Settings, Look**. The **Late night** group is made for a dark OLED screen: Candlelight, Darkroom and Driftwood keep the text dim and warm on black or nearly black.'],
+    ['img', 'night', 'Candlelight, one of the late night themes.'],
+    ['ul', [
+      '**☆** keeps a theme with your favourites at the top. Focus mode’s Theme button switches between those.',
+      '**↓** tucks a theme into the Rarely used folder.',
+      '**My own** lets you choose the page, text and accent colours.',
+      '**E-ink** suits the e-ink reader.',
+    ]],
   ]],
-  ['scenes', 'Starting the next scene', [
-    ['p', 'Press Ctrl+Shift+Enter, or the Next scene button, to split here. Everything after the cursor moves into a new scene right after this one and Blot opens it. Changed your mind? Tap Undo on the message that appears, and the two halves join again, keeping anything you typed since. You can also type your own break line and leave it in the text.'],
+  ['panels', 'Side panels and the binder', [
+    ['h', 'Open and close the panels'],
+    ['ul', [
+      '**Finger**: swipe right across the page for the binder, left for the inspector. Swipe the other way to put one away.',
+      '**Buttons**: the two at the far ends of the top bar.',
+      '**Keyboard**: Ctrl+\\ shows or hides the binder.',
+    ]],
+    ['tip', 'Start the swipe a little in from the edge: the very edge is Android’s own back swipe. Swiping does nothing in focus mode or while text is selected. Turn it off in Settings, Look.'],
+    ['p', 'Drag a panel’s edge to make it wider or narrower; double-tap the edge to reset it. A narrow binder hides the captions under its buttons.'],
+    ['h', 'Move things around'],
+    ['p', 'Drag a scene or chapter to move it. Press and hold it (or right-click) for its menu: rename, status, label, **Move to…**, duplicate, copy and more. Every move has Undo on its message.'],
+    ['h', 'Pick several at once'],
+    ['ul', [
+      '**Keyboard**: Shift-click picks a run; Ctrl- or Alt-click adds one more.',
+      '**Tablet**: tap the tick at the foot of the binder for tick boxes.',
+    ]],
+    ['p', 'A bar then lets you move them, set a status or label, or trash them together.'],
+    ['h', 'Statuses and labels'],
+    ['p', 'A status says how finished a scene is; a label says what kind of scene it is. Change both lists in **Settings, Project**.'],
   ]],
-  ['plan', 'The plan page', [
-    ['p', 'The Page tab in the Outline is a blank page for the story as it comes to you: “and then… and then…”. Enter starts a new line, Backspace at the start of one joins it to the line above, and a line starting with # is a heading.'],
-    ['p', 'To tie a line to an arc, sub-arc, chapter or character, click in it and press Tie to… (Ctrl+L, or right-click the line). To tie just a few words, select them first: they are highlighted in the colour of what they are tied to. To tie several lines at once, tap the dots on their left (Shift-tap for a run). “A new planned chapter from this line” adds a chapter to the outline and ties the line to it. Tap a tag to open what it points at, or untie it.'],
-    ['p', 'Tied lines show with their chapter: on its outline row (“2 from the plan”), on its board card and in the inspector. Lines tied to a character show on their wiki card, so you can follow how they change.'],
-    ['p', 'Sort lays out every line under the arcs, sub-arcs, chapters and characters. Press and hold a line and drag it to tie it somewhere else, or back to “Not tied yet”. Double-click a line to edit it on the page.'],
+  ['mark', 'Highlights, notes and links', [
+    ['h', 'Highlight or colour text'],
+    ['p', 'Select text and press **Highlight** (Ctrl+H). The coloured square beside it picks yellow, red, green, blue or purple. Use the same colour again to remove it. **Colour** changes the letters themselves.'],
+    ['h', 'Notes'],
+    ['p', 'Select some words and press **Note** (Ctrl+M). A small pencil mark appears after them. Rest the mouse on the mark to read the note, or click or tap it to open the note box. Your page stays where it is, in focus mode too.'],
+    ['img', 'note', 'The note box. Drag it by its top.'],
+    ['ul', [
+      '**Move it**: drag the bar at the top. You can go on writing while it is open.',
+      '**Colours**: highlight the words the note is about. The **×** beside them takes the highlight off.',
+      '**Link to…**: ties the words to another scene, chapter or wiki page.',
+      '**Delete note**: removes the note and keeps your words. Undo is on the message.',
+      '**Save note**, or Enter, closes the box. Closing it with × keeps what you typed too.',
+    ]],
+    ['h', 'Link to another part of the book'],
+    ['p', 'Use **Link to…** in the note box, or select words and choose **Link to another part of the book…** in the text menu. A linked mark shows an arrow, ↗. Open it and tap the link to go there. The other end lists it in the inspector’s Notes tab, under **Linked here from**.'],
+    ['h', 'Find them again'],
+    ['p', 'The inspector’s **Notes** tab lists the notes in this scene. **Marks** lists highlights and notes together, for this scene or all of them; the tick clears one once it is fixed. Notes never appear in compiled text.'],
+    ['h', 'Handwriting'],
+    ['p', 'The pen button in the top bar opens **Markup**: write on the page with the S Pen in red, blue or green, or use the highlighter. Tap a paragraph to go and edit it. The Marks tab can show your pen marks over the text while you type.'],
+  ]],
+  ['focus', 'Focus mode', [
+    ['p', 'The four-corner button in the top bar leaves only your page on screen. **Esc**, the back swipe or the × at the top right ends it.'],
+    ['img', 'focus', 'The focus settings, opened from the small blot at the top left.'],
+    ['p', 'Tap the small blot at the top left to show or hide the settings:'],
+    ['ul', [
+      '**Typewriter** keeps your line in the middle of the screen and shades the top and bottom. Settings, Writing sets how dark.',
+      '**Text size**, **Margins**, **Line spacing** and **Page width**: use the slider, tap or hold − and +, or tap the number and type.',
+      '**Fill the screen** uses the whole width, less the margins.',
+      '**Theme** switches between your favourite themes.',
+      '**Reset** puts the page back as it was.',
+    ]],
+    ['p', 'Margins, line spacing and page width apply only to focus mode, and only on this device.'],
+  ]],
+  ['check', 'Spelling, grammar and Prose lens', [
+    ['p', 'All three are in the inspector’s **Check** tab.'],
+    ['ul', [
+      '**Spell check** works offline. Tap an underlined word for suggestions or **Add to dictionary**. Wiki names are never flagged.',
+      '**Prose lens** points out filter words, adverbs, close repeats, long sentences and slips. It never changes your text. To stop it flagging one word, open the text menu on it and choose **Keep it here**.',
+      '**Grammar** runs when you press Check this scene. It needs the internet and sends that scene’s text to the LanguageTool server; Blot asks you first.',
+    ]],
+    ['p', 'Marks stay off the sentence you are typing until you pause or move on. **Settings, Writing, Wait before marking** sets how long.'],
+  ]],
+  ['find', 'Find, replace and go back', [
+    ['ul', [
+      '**Ctrl+F** finds and replaces in the open scene.',
+      '**Search** in the binder (Ctrl+P) jumps to a scene by name, or searches the text of every scene.',
+      '**Find and replace everywhere…** is at the foot of that search box. Each scene is saved to its History first.',
+    ]],
+    ['h', 'Earlier versions'],
+    ['p', 'The inspector’s **History** tab keeps versions of each scene. Blot saves one before you start changing a scene, and **Save a version now** adds your own. Open one to see what changed since, or restore it. Restoring keeps your present text in History too.'],
+  ]],
+  ['views', 'Read, split view and floating windows', [
+    ['h', 'Read'],
+    ['p', 'The book button at the top shows your book as pages, with no editing, and remembers your place.'],
+    ['ul', [
+      '**Turn the page**: tap the right or left side, swipe, or use the arrow keys, Page Up and Down, or Space. Volume keys work on devices that pass them to the browser.',
+      '**Tap the middle** for the bar: text size, **E-ink** (plain black on white), **Chapters** and **Edit**.',
+      '**Esc** or the back swipe closes it.',
+    ]],
+    ['h', 'Two things side by side'],
+    ['p', 'The split button in the top bar shows two halves. Tap a half, then tap anything in the binder to open it there. The right half can also show the outline, a wiki page, the scratchpad or another version of a scene. Drag the line between them to resize; double-tap it to make them equal.'],
+    ['img', 'split', 'Two scenes side by side.'],
+    ['h', 'Floating windows'],
+    ['p', 'Select a scene, chapter or arc in the binder and press **Space** (or choose **Open in a floating window** in its menu). Drag its title bar to move it and its bottom right corner to resize it. Its split button moves it to the right half. Esc or the back swipe closes it.'],
+    ['p', '**Project scratchpad**, just above Trash in the binder, is one page of loose ideas for the whole project. It floats the same way.'],
+    ['h', 'A whole chapter at once'],
+    ['p', 'Tap a folder in the binder to see its scenes as **index cards**, or press the book button beside it for the **manuscript view**: all the scenes as one page. Tap any paragraph there to edit it.'],
   ]],
   ['outline', 'Outline, versions and the board', [
-    ['p', 'A sub-arc belongs to the arc above it. Use an arc’s ⋯ menu to add a sub-arc inside it, or to put chapters you have already written in it: tick them and press Put here. You can also drag a chapter row under any arc or sub-arc. When the manuscript follows the outline and the arc is a folder in the binder, the chapter moves into that folder too.'],
-    ['p', 'Each outline row has a title and a separate line for what happens. Arc, sub-arc, chapter and scene rows can be linked to binder folders and scenes. Use + Scene on a chapter to add a scene to it, and Start writing on any scene row to make its file and open it.'],
+    ['p', '**Outline** in the binder has five views: Page, Outline, Board, Map and Cast.'],
     ['img', 'outline', 'The outline with arcs, chapters and scenes.'],
-    ['p', 'A beat can have several versions. One is active and is the one in your manuscript; the others are kept as alternates, shown as “v1 of 2”. Make an alternate active from its menu. In a binder, alternates are tagged Alt and left out of word counts and compile.'],
-    ['p', 'To label your folders as arcs, sub-arcs or chapters, press and hold a folder in the binder and use its “This folder is” dropdown, or use “Label my folders as arcs and sub-arcs” at the foot of the outline.'],
+    ['ul', [
+      'Each row has a title and a line for what happens. Rows can be linked to folders and scenes in the binder.',
+      '**+ Scene** on a chapter adds a scene to it. **Start writing** makes its file and opens it.',
+      'Tab and Shift+Tab move a row in or out; Alt+Up and Alt+Down move it up or down.',
+      'Ctrl+Z undoes and Ctrl+Shift+Z redoes.',
+    ]],
+    ['h', 'Arcs and sub-arcs'],
+    ['p', 'An arc’s **⋯** menu adds a sub-arc inside it, or puts chapters you have already written there: tick them and press Put here. You can also drag a chapter under any arc. When the manuscript follows the outline and the arc is a folder, the chapter moves into that folder too.'],
+    ['p', 'To say what a folder is, press and hold it in the binder and use **This folder is**. **Label my folders as arcs and sub-arcs**, at the foot of the outline, does them all.'],
+    ['h', 'Several versions of a scene'],
+    ['p', 'A scene can have alternates, shown as “v1 of 2”. The active one is in your book; the others are tagged **Alt** in the binder and left out of word counts and compile. Choose the active one from the row’s menu.'],
   ]],
-  ['cast', 'Cast map and wiki', [
-    ['p', 'In the wiki, each character has a part in the story: main, side, recurring or background, or your own (pick “Add a new part” in the dropdown; “Edit this list” renames them and changes their colours). The kind of a page works the same way: add your own kinds, such as Technique or Sect.'],
-    ['p', 'The Map tab shows the story as a timeline from left to right, banded by arc, with planned chapters as dashed circles. Everyone in the cast has a string tied to each chapter they are in: characters above the line, places and other pages below. Tap anything to light up what it is tied to. Pinch or use the buttons to zoom.'],
-    ['p', 'In the wiki, In a scene, mark each wiki name as There or Mentioned only. The Cast tab in Outline shows chapters across and characters down; tall bars mean they are in many scenes of that chapter, dashed rings mean only mentioned.'],
-    ['img', 'cast', 'The cast map.'],
+  ['plan', 'The plan page', [
+    ['p', 'The **Page** tab in the Outline is a blank page for the story as it comes to you: “and then… and then…”. Enter starts a new line, and a line starting with # is a heading.'],
+    ['h', 'Tie a line to the story'],
+    ['ul', [
+      '**One line**: click in it and press **Tie to…** (Ctrl+L, or right-click). Pick an arc, sub-arc, chapter or character.',
+      '**A few words**: select them first. They take the colour of what they are tied to.',
+      '**Several lines**: tap the dots on their left; Shift-tap picks a run.',
+      '**A new planned chapter from this line** adds a chapter to the outline and ties the line to it.',
+    ]],
+    ['p', 'Tied lines show with their chapter in the outline, on the board and in the inspector, and with a character on their wiki card. Tap a tag to open what it points at, or untie it.'],
+    ['p', '**Sort** lays every line out under the arcs, chapters and characters. Press and hold a line and drag it to tie it somewhere else.'],
   ]],
-  ['screen', 'Side panels, margins and notes', [
-    ['p', 'With a finger, swipe right across the page to open the binder and left to open the inspector; swipe the other way to put one away. Start a little in from the edge of the screen, which belongs to Android’s back swipe. It does nothing while text is selected or in focus mode, and Settings, Look turns it off.'],
-    ['p', 'Page, in the formatting bar, sets the page width, margins and spacing for normal writing on this device. Fill the screen uses all the room between the side panels, which is a good start on a tablet; then widen the margins until the lines are a comfortable length.'],
-    ['p', 'Tap a pencil mark to open its note in a floating box, in any view. Drag the box by its top. The colours highlight the words the note is about, and × takes the highlight off. Link to… ties the words to another scene, chapter or wiki page: tap the link to go there, and that page’s Notes tab lists what links to it. Delete note removes only the note. You can go on typing in the text while the box is open. To start from the text, select some words, open the text menu and choose “Link to another part of the book…”.'],
+  ['cast', 'Wiki, cast and map', [
+    ['h', 'The wiki'],
+    ['p', 'A page for every character, place and thing: a picture, quick facts, an article, and every scene they appear in. Select a name and press **To wiki**, or type **[[** in a scene. Add nicknames under **Also known as** and Blot finds those as well.'],
+    ['p', 'Each character has a part in the story: main, side, recurring, background, or your own. Choose **Edit this list** in the dropdown to rename them or change their colours. Kinds of page work the same way, so you can add Technique or Sect.'],
+    ['h', 'Who is in a scene'],
+    ['p', 'The inspector’s **Wiki** tab lists the names in the open scene. Mark each one as **There** or **Mentioned only**.'],
+    ['h', 'Cast and Map'],
+    ['p', '**Cast**, in the Outline, shows chapters across and characters down. Tall bars mean many scenes; dashed rings mean only mentioned.'],
+    ['img', 'cast', 'The cast chart.'],
+    ['p', '**Map** shows the story from left to right, with a string for each character tied to the chapters they are in. Tap anything to light up what it is tied to. Pinch or use the buttons to zoom.'],
   ]],
-  ['split', 'Split view and floating windows', [
-    ['p', 'Side by side shows two panes. Tap a pane to make it the active half, then tap anything in the binder: it opens in that half. The right-hand pane can also show the outline, a note or wiki page, or another version of a scene.'],
-    ['p', 'With a scene, chapter or arc selected in the binder, press Space to open it in a floating window. Drag its title bar to move it and its bottom right corner to resize it, with a finger, the S Pen or a mouse. The split button at the top of a floating window moves it to the right-hand side of the screen, beside whatever you have open (index cards included). The back swipe or Esc closes it. The Project scratchpad row, just above Trash in the binder, is a project-wide notepad and floats or docks the same way.'],
-    ['p', 'Drag the line between the two halves to give one more room; double-tap it to make them equal again.'],
-    ['img', 'split', 'Two scenes side by side.'],
+  ['boards', 'Card stacks and whiteboards', [
+    ['p', 'The stack button at the foot of the binder adds either one to your Notes.'],
+    ['ul', [
+      '**Card stacks** are index cards in named stacks. Press and hold a card to move it. They can be saved as a spreadsheet.',
+      '**Grid** is a whiteboard. Double-tap empty space to add a card, and drag the dot on a card’s edge to another card to draw an arrow.',
+    ]],
+    ['p', 'A card on either can link to a scene, note or wiki page.'],
   ]],
-  ['edit', 'Edit pass', [
-    ['p', 'Switching from Editing to Writing pauses the editing timer; switching back carries on with the same session, even after Blot closes. Tap the tick next to the timer to finish the session and see its summary. A session left paused from an earlier day is filed under that day. With a synced project folder, the session is shared: pause on the tablet, and the PC shows the time so far and lets you carry on or finish it there.'],
-    ['p', 'In an edit pass, Done opens the binder so you choose where to go next, instead of jumping to the next scene. Focus mode is switched off while you are viewing markup so you can see your notes.'],
-    ['p', 'In focus mode, only a small blot sits at the top left. Tap it to show or hide the focus settings: Typewriter, text size, typeface, Theme (which switches between the themes you starred in Settings, Look), and Margins, Line spacing and Page width. Use the slider, tap or hold − and +, or type the number. Those three apply only to focus mode and only on the device you set them on, so a phone can use more of its screen. Reset puts them back.'],
-    ['p', 'Spelling, slips and Prose lens marks stay off the sentence you are typing in until you pause for a moment or move to another sentence. Settings, Writing, Wait before marking sets how long, or 0 to mark at once.'],
-    ['p', 'Typewriter mode keeps your line in the middle and darkens only the top and bottom of the page. How dark is a slider in Settings, Writing.'],
+  ['edit', 'Edit passes and the timer', [
+    ['ol', [
+      'Tap **Editing** at the top (or Ctrl+Shift+E). The timer starts.',
+      'Work through your scenes. A scene counts up to the furthest point you reached.',
+      'Tap **Done, choose next** when a scene is finished. The binder opens so you can choose the next one.',
+      'Tap the **tick** beside the timer to finish the session and see its summary.',
+    ]],
+    ['p', 'Switching to **Writing** pauses the timer. Switching back carries on with the same session, even after Blot closes. A session left paused from an earlier day is filed under that day.'],
+    ['h', 'On more than one device'],
+    ['p', 'With a synced project folder, a session follows you. Pause on the tablet, wait for the folder to sync, and the PC shows the time so far, ready to carry on or finish. Each device needs an up-to-date Blot.'],
+    ['p', '**Stats** shows how much of the draft this pass has covered. **Start a new pass** there begins again from zero.'],
   ]],
   ['stats', 'Stats and releases', [
-    ['p', 'Stats keeps every writing session. Tap one to change its minutes or words, or remove it. If a timer ran away, use “Trim the time” on the live session, or discard it.'],
-    ['p', 'The release tracker shows your backlog (written but not posted), what is on Royal Road, what is on Patreon and how far ahead Patreon is. Its goals are yours to set: chapters ready before launch, a backlog to keep, a Patreon lead, or chapters posted. Once you launch, switch the launch goal to a backlog goal, or add as many goals as you like. Fill in dates never changes the dates of chapters already posted: the rest are scheduled from your next posting day.'],
-    ['img', 'stats', 'Stats and the release tracker.'],
+    ['p', '**Stats** has your words per day, streak, goals and every session. Tap **Edit** on a session to change its minutes or words, or remove it. If a timer ran away, trim or discard it there.'],
+    ['img', 'stats', 'Writing stats.'],
+    ['h', 'The release tracker'],
+    ['ul', [
+      '**Release** shows your backlog (written but not posted), what is on Royal Road and Patreon, and how far ahead Patreon is.',
+      'Set your own goals: chapters ready before launch, a backlog to keep, a Patreon lead, or chapters posted. Add as many as you like.',
+      '**Fill in dates** schedules the chapters not posted yet. It never changes the dates of ones already posted.',
+    ]],
+  ]],
+  ['compile', 'Compile and post', [
+    ['ol', [
+      'Open **Compile** in the binder.',
+      'Tick the chapters you want and choose a format: Word, ePub, Markdown, web page, plain text or a Scrivener project.',
+      'Choose the headings and what goes between scenes.',
+      'Press **Save file**, or **Copy** to paste it somewhere.',
+    ]],
+    ['p', '**Save as…** keeps the format and every option under a name, such as Patreon. Pick it from **Saved setups** next time.'],
+    ['tip', 'For Royal Road, press and hold a chapter in the binder and choose **Copy for Royal Road**, then paste into their editor. Bold and italics come along.'],
+    ['p', 'To leave one scene out, untick **Include when compiling** in the inspector’s Details tab.'],
+  ]],
+  ['sync', 'Several devices', [
+    ['p', 'Blot saves your project to a folder. Syncthing keeps that folder the same on your devices (Syncthing-Fork on Android, Syncthing on the PC).'],
+    ['ol', [
+      'On the first device, choose the project folder in **Settings, Files and backups**.',
+      'Share that folder with your other devices in Syncthing.',
+      'On each of those, tap the project name in Blot, choose **Open a project folder** and pick its copy.',
+    ]],
+    ['p', 'While Blot is open it looks for changes about every 30 seconds, and again when you come back to it. Keep Blot up to date on every device.'],
+    ['h', 'If you changed the same thing in two places'],
+    ['ul', [
+      '**A scene**: the newer copy stays, and the other goes to that scene’s History.',
+      '**The binder, outline and plan page**: both sets of changes are put together. If both changed the very same words, the other wording is added to your scratchpad.',
+    ]],
+    ['h', 'Send a copy once'],
+    ['p', 'The share button at the foot of the binder sends the whole project as one zip through Quick Share or any app. On the other device, choose Blot in the share sheet. It arrives as a new project, so nothing there is overwritten. If Blot is not listed, reinstall it there from the browser menu.'],
+  ]],
+  ['backup', 'Backups and updates', [
+    ['ul', [
+      'Choose a backup folder in **Settings, Files and backups**. Blot saves a zip there about every 20 minutes while you work.',
+      'The **shield button** at the foot of the binder backs up now.',
+      'It keeps the newest 30 for each project; you can change the number.',
+      'The status bar shows the last backup, in amber once it is more than two days old and there are changes since.',
+    ]],
+    ['p', 'To bring one back, tap the project name and choose **Restore from a backup**. It opens as a separate project marked “(restored)”, so nothing is overwritten.'],
+    ['h', 'Updates'],
+    ['p', 'When a new version is ready, Blot shows a message. Tap **Reload**. **Settings, Files and backups** shows your version at the bottom, with what’s new.'],
   ]],
   ['scriv', 'Moving from Scrivener', [
-    ['p', 'Zip your project in Scrivener’s folder (on the tablet: press and hold the folder ending in .scriv in My Files, then Compress), then open the menu on Manuscript and choose Import files here. The Draft becomes your book; Research and every other top folder go to Notes, in a folder called From Scrivener. The Trash stays behind.'],
-    ['p', 'The text keeps its bold, italics, highlights and coloured words, Scrivener’s headings and block quotes, list bullets and numbers. Footnotes, comments and inline annotations become notes (a footnote’s note starts with “Footnote:”). Synopses, document notes, labels, statuses, “Include in compile”, snapshots (in History) and a POV custom field come across; other custom fields and keywords are added to the scene’s notes. Pictures, in the text or as their own documents, come in as pictures; web links stay links. PDFs and web pages are left out.'],
-    ['p', 'Compile and export, Scrivener project, makes a zip you can unzip on the PC and open in Scrivener 3. Notes become comments, footnotes stay footnotes, headings and quotes use Scrivener’s styles, [[wiki links]] become links between documents, and the versions you saved in History become snapshots. Bringing that project back into Blot gives you the same book.'],
+    ['ol', [
+      'Zip the folder whose name ends in .scriv. On the tablet, press and hold it in My Files, then Compress.',
+      'In Blot, open the menu on **Manuscript** and choose **Import files here…**.',
+      'Pick the zip. The Draft becomes your book; everything else goes to Notes, in a folder called From Scrivener.',
+    ]],
+    ['p', '**What comes across**: bold, italics, highlights, coloured words, headings, quotes, lists, pictures, web links, synopses, document notes, labels, statuses and snapshots (in History). Footnotes, comments and annotations become notes. A POV field fills in Point of view; other custom fields and keywords go to the scene’s notes.'],
+    ['p', '**What does not**: the Trash, PDFs and saved web pages.'],
+    ['p', 'To go back, choose **Scrivener project** in Compile, unzip the file on the PC and open it in Scrivener 3. Check it there before you rely on it.'],
   ]],
-  ['share', 'Sharing, other devices and backups', [
-    ['p', 'To use the same project on the tablet, the PC and an e-reader, keep its project folder in sync with Syncthing (Syncthing-Fork on Android, Syncthing on the PC). On the first device, choose the project folder in Settings, Files and backups. Share that folder with your other devices in Syncthing. On each of them, use Open a project folder and pick their copy. Blot picks up the other device’s changes when you come back to it, and if the same scene changed in both places the other version goes to History. Changes to the binder, outline and plan page made on both devices are put together; if both changed the very same words, the other wording is added to your scratchpad.'],
-    ['p', 'The share button at the foot of the binder sends the whole project, with pictures, as one zip through Quick Share or any app. On the other device, choose Blot in the share sheet and it asks before adding the project. If Blot is not listed there, reinstall it from the browser menu on that device once.'],
-    ['p', 'Backups save a zip about every twenty minutes into a backup folder you choose, with every scene, your pen marks, wiki pictures and the versions you kept. Blot keeps the newest 30 of each project (change the number in Settings, Files and backups) and never removes another project’s zips.'],
-    ['p', 'The status bar shows when the project was last backed up; it turns amber when the last backup is more than two days old and there are changes since. Tap it to back up now. Once a day, Blot reminds you if it has been more than three days.'],
-    ['p', 'In Compile and export, “Save as…” keeps the format and every option under a name, such as Royal Road or Patreon. Pick it from Saved setups next time.'],
+  ['keys', 'Keyboard shortcuts', [
+    ['h', 'In your text'],
+    ['keys', [
+      ['Ctrl+B, Ctrl+I', 'Bold, italic'], ['Ctrl+H', 'Highlight'], ['Ctrl+M', 'Add a note'],
+      ['Shift+Enter', 'New line in the same paragraph'], ['Ctrl+Shift+Enter', 'Start the next scene here'],
+      ['Ctrl+F', 'Find and replace in this scene'], ['Ctrl+Z', 'Undo'], ['[[', 'Link a wiki name'],
+    ]],
+    ['h', 'Anywhere'],
+    ['keys', [
+      ['Ctrl+P', 'Search and jump'], ['Ctrl+\\', 'Show or hide the binder'], ['Ctrl+Alt+N', 'New scene'],
+      ['Ctrl+Shift+E', 'Switch between Writing and Editing'], ['Space', 'Float what is selected in the binder'], ['Esc', 'Close what is on top'],
+    ]],
+    ['h', 'Outline and plan page'],
+    ['keys', [
+      ['Tab, Shift+Tab', 'Move an outline row in or out'], ['Alt+Up, Alt+Down', 'Move an outline row'], ['Ctrl+L', 'Tie a plan line to something'],
+    ]],
   ]],
 ];
 
+// every piece of text in an item, for the search
+const textOf = ([k, a, b]) => (k === 'img' ? b : k === 'keys' ? a.map(x => x.join(' ')).join(' ') : Array.isArray(a) ? a.join(' ') : a).replace(/\*\*/g, '');
+const norm = s => s.toLowerCase().replace(/[’‘]/g, "'");
+// what matches: a whole section when its title does, a whole part when its small heading does, otherwise only the items that do
+export function searchGuide(q) {
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const has = t => words.every(w => norm(t).includes(w));
+  const out = [];
+  for (const [id, title, items] of SECTIONS) {
+    if (has(title)) { out.push([id, title, items]); continue; }
+    const keep = [];
+    let head = null, all = false;
+    for (const it of items) {
+      if (it[0] === 'h') { head = it; all = has(it[1]); if (all) { keep.push(it); head = null; } continue; }
+      if (it[0] === 'img' && !all) continue;
+      const list = Array.isArray(it[1]);
+      if (!all && !has(textOf(it))) continue;
+      if (head) { keep.push(head); head = null; }
+      // steps stay whole; from a plain list or the shortcuts, only the lines that match
+      const some = !all && list && it[0] !== 'ol' ? it[1].filter(x => has([].concat(x).join(' ').replace(/\*\*/g, ''))) : [];
+      keep.push(some.length ? [it[0], some] : it);
+    }
+    if (keep.length) out.push([id, title, keep]);
+  }
+  return out;
+}
+
+function Rich({ t }) { return t.split('**').map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x)); }
+function Item({ it: [k, a, b] }) {
+  if (k === 'h') return <h4>{a}</h4>;
+  if (k === 'tip') return <p class="g-tip"><Rich t={a} /></p>;
+  if (k === 'ul' || k === 'ol') { const L = k; return <L>{a.map((x, i) => <li key={i}><Rich t={x} /></li>)}</L>; }
+  if (k === 'keys') return <dl>{a.map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl>;
+  if (k === 'img') return GUIDE_IMGS[a] ? <figure><img src={GUIDE_IMGS[a]} alt={b} loading="lazy" /><figcaption>{b}</figcaption></figure> : null;
+  return <p><Rich t={a} /></p>;
+}
+
 export function Guide() {
   const [open, setOpen] = useState('start');
+  const [q, setQ] = useState('');
+  const found = q.trim() ? searchGuide(q) : null;
   return (
     <div class="form pad guide">
-      <p class="muted small">Tap a heading to open it.</p>
-      {SECTIONS.map(([id, title, items]) => (
-        <section key={id} class={`gsec ${open === id ? 'on' : ''}`}>
-          <button type="button" class="gh" aria-expanded={open === id} onClick={() => setOpen(open === id ? '' : id)}><span>{title}</span><i>{open === id ? '−' : '+'}</i></button>
-          {open === id && <div class="gb">{items.map((it, i) => it[0] === 'p'
-            ? <p key={i}>{it[1]}</p>
-            : (GUIDE_IMGS[it[1]] ? <figure key={i}><img src={GUIDE_IMGS[it[1]]} alt={it[2]} loading="lazy" /><figcaption>{it[2]}</figcaption></figure> : null))}</div>}
-        </section>
-      ))}
+      <input class="field g-find" type="search" value={q} placeholder="Search the guide" aria-label="Search the guide" onInput={e => setQ(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Escape' && q) { e.preventDefault(); e.stopPropagation(); setQ(''); } }} />
+      {!found && <p class="muted small">Tap a heading to open it, or search.</p>}
+      {found && !found.length && <p class="muted" role="status">Nothing in the guide matches “{q.trim()}”. Try a single word, such as “margins”.</p>}
+      {(found || SECTIONS).map(([id, title, items]) => {
+        const on = !!found || open === id;
+        return (
+          <section key={id} class={`gsec ${on ? 'on' : ''}`}>
+            <button type="button" class="gh" aria-expanded={on} title={found ? 'Open the whole section' : undefined}
+              onClick={e => {
+                const sec = e.currentTarget.parentElement;
+                setOpen(!found && on ? '' : id); setQ('');
+                // the section above may have closed, or this one may open below the edge: bring it to the top
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                  const box = sec.closest('.d-body')?.getBoundingClientRect(), top = sec.getBoundingClientRect().top;
+                  if (box && sec.classList.contains('on') && (top < box.top || top > box.top + box.height * .6)) sec.scrollIntoView({ block: 'start' });
+                }));
+              }}><span>{title}</span><i aria-hidden="true">{found ? '→' : on ? '−' : '+'}</i></button>
+            {on && <div class="gb">{items.map((it, i) => <Item key={i} it={it} />)}</div>}
+          </section>
+        );
+      })}
     </div>
   );
 }

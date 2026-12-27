@@ -204,3 +204,4 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - Swipes: `swipePanels` in `app.jsx`. `touch-action: pan-y pinch-zoom` on the page is what stops the browser's own swipe-to-go-back; `overscroll-behavior` did not. A new sideways-scrolling place inside one of the listed scrollers needs its own `overflow-x`.
 - `Num` in `ui.jsx` is the − number + control. Prefs: `side`, `fill`, `width` (normal view), `fmSide`, `fmFill`, `fmWidth` (focus mode), `swipe`.
 - Removed themes are mapped in `OLD_THEMES` (`store.js`). Night themes stay under 0.4 relative luminance with at least 4.5:1 contrast; `test/fixes8.mjs` checks it.
+- The guide (`guide.jsx`) is plain data: small headings, steps, lists, tips, shortcuts and pictures, with `**bold**`. `node test/guideshots.mjs save` retakes every picture into `guideimgs.js`; build again afterwards.
