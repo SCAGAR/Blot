@@ -205,3 +205,7 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `Num` in `ui.jsx` is the − number + control. Prefs: `side`, `fill`, `width` (normal view), `fmSide`, `fmFill`, `fmWidth` (focus mode), `swipe`.
 - Removed themes are mapped in `OLD_THEMES` (`store.js`). Night themes stay under 0.4 relative luminance with at least 4.5:1 contrast; `test/fixes8.mjs` checks it.
 - The guide (`guide.jsx`) is plain data: small headings, steps, lists, tips, shortcuts and pictures, with `**bold**`. `node test/guideshots.mjs save` retakes every picture into `guideimgs.js`; build again afterwards.
+
+## 2026.12.27d: notes inside a highlight
+
+- `findMarks` returned a highlight whole and skipped notes within it (`==words%%note%%==`): the pencil was drawn, but nothing could open or list the note. They are now entries of their own, right after their highlight, with `within` (that highlight). `noteColour` recolours or removes that highlight. Entries are therefore not strictly in `noteFrom` order: sort where it matters.

@@ -860,7 +860,7 @@ function NotePop() {
     setText(text.includes(tag) ? text.replace(tag, '').replace(/\s+/g, ' ').trim() : (tag + ' ' + text).trim());
   };
   const full = m.api.text(), about = m.refTo > m.refFrom, words = about ? refExcerpt(full, m) : '';
-  const hl = m.hl !== null ? m.color : findMarks(full.slice(m.refFrom, m.noteFrom)).find(x => x.hl !== null)?.color || null;
+  const hl = m.hl !== null ? m.color : m.within ? m.within.color : findMarks(full.slice(m.refFrom, m.noteFrom)).find(x => x.hl !== null)?.color || null;
   const links = n.links || [];
   const go = id => { closeNote(undefined, false); if (narrow()) { S.ui.binder = false; S.ui.insp = false; } select(id); };
   return (
@@ -1130,7 +1130,7 @@ function InfoTab({ n }) {
 }
 
 // the words a note is about, shortened for a list
-const refExcerpt = (text, m) => { const t = inlinePlain(text.slice(m.refFrom, m.refTo).replace(/%%.*?%%/g, '')).replace(/\s+/g, ' ').trim(); return t.length > 110 ? t.slice(0, 50) + ' … ' + t.slice(-50) : t; };
+const refExcerpt = (text, m) => { const t = inlinePlain(text.slice(m.refFrom, m.refTo).replace(/%%.*?%%/g, '')).replace(/==(\{[rgbyp]\})?/g, '').replace(/\s+/g, ' ').trim(); return t.length > 110 ? t.slice(0, 50) + ' … ' + t.slice(-50) : t; };
 // open a note from a list: go to the scene, then open the note there (it shows what it is about)
 function openNoteIn(id, m) {
   gotoDoc(id, m.noteFrom, m.noteFrom);
@@ -1151,7 +1151,7 @@ function SceneNotes({ id }) {
       {marks.map(m => (
         <div class="mark" key={m.from}>
           <button class="m-main" onClick={() => openNoteIn(id, m)} title="Show it in the text">
-            {m.hl !== null ? <mark>{inlinePlain(m.hl).slice(0, 90)}</mark> : m.span > 0 ? <q class="m-ref">{refExcerpt(S.texts[id] || '', m)}</q> : null}
+            {m.hl !== null ? <mark>{inlinePlain(m.hl).slice(0, 90)}</mark> : m.span > 0 || m.within ? <q class="m-ref">{refExcerpt(S.texts[id] || '', m)}</q> : null}
             <span>{m.note ? m.note.replace(/#([\w-]+)/g, (_, t) => '[' + t.replace(/-/g, ' ') + ']') : m.links.length ? null : <i class="muted">Empty note</i>}</span>
             {m.links.length > 0 && <span class="m-links">↗ {m.links.map(x => N(x)?.title || 'No longer in the book').join(', ')}</span>}
           </button>

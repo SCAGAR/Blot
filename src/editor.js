@@ -48,13 +48,13 @@ export const WIKI_RX = /\[\[([^\]\n|]+?)(?:\|([^\]\n]+?))?\]\]/g;
 const TC_RX = /<span style="color:(#[0-9a-fA-F]{6})">(.+?)<\/span>/g;
 const RX = /%%(.*?)%%|(==)(\{[rgbyp]\})?(?=\S)(.+?)(?<=\S)==|(\*\*)(?=\S)(.+?)(?<=\S)\*\*|(?<![*\w])(\*)(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])|(?<![_\w])(_)(?=[^\s_])(.+?)(?<=[^\s_])_(?![_\w])/g;
 
-function scanInline(t, base, active, out, atoms) {
+function scanInline(t, base, active, out, atoms, inHl = '') {
   for (const m of t.matchAll(RX)) {
     const s = base + m.index, e = s + m[0].length;
     if (m[1] !== undefined) {
       // the note's marker takes the colour of the highlight it belongs to
       const hm = /==(?:\{([rgbyp])\})?(?=\S)[^=\n]*?(?<=\S)==$/.exec(t.slice(0, m.index));
-      const d = Decoration.replace({ widget: new NoteWidget(noteParts(m[1]).text, hm ? hm[1] || 'y' : '', noteParts(m[1]).links.length) }).range(s, e);
+      const d = Decoration.replace({ widget: new NoteWidget(noteParts(m[1]).text, hm ? hm[1] || 'y' : inHl, noteParts(m[1]).links.length) }).range(s, e);
       out.push(d);
       atoms.push(d);
       continue;
@@ -66,7 +66,7 @@ function scanInline(t, base, active, out, atoms) {
     out.push(Decoration.mark({ class: cls }).range(s + L, e - mk.length));
     const d = active ? dim : hide;
     out.push(d.range(s, s + L), d.range(e - mk.length, e));
-    scanInline(inner, s + L, active, out, atoms);
+    scanInline(inner, s + L, active, out, atoms, mk === '==' ? (m[3] ? m[3][1] : 'y') : inHl);
   }
 }
 

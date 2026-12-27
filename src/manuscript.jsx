@@ -77,7 +77,7 @@ function Scene({ id, inline, showTitle }) {
     const chip = e.target.closest('.r-note');
     if (chip && p) {
       const k = [...p.querySelectorAll('.r-note')].indexOf(chip), a = sceneApi(id);
-      const m = findMarks(a.text()).filter(x => x.note !== null && x.noteFrom >= +p.dataset.from)[k];
+      const m = findMarks(a.text()).filter(x => x.note !== null && x.noteFrom >= +p.dataset.from).sort((x, y) => x.noteFrom - y.noteFrom)[k];
       if (m) { openNote(m.noteFrom, false, a, id, chip.getBoundingClientRect()); return; }
     }
     inline.open(id, p ? +p.dataset.from : (S.texts[id] || '').length);

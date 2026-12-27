@@ -219,6 +219,18 @@ export function findMarks(text) {
       const tag = m[1] || '', hlTo = from + tag.length + m[2].length + 4;
       const np = m[3] !== undefined ? noteParts(m[3]) : null;
       out.push({ from, to, hl: m[2], color: tag ? tag[1] : 'y', open: 2 + tag.length, note: np ? np.text : null, links: np ? np.links : [], span: np ? np.span : 0, hlTo, noteFrom: m[3] !== undefined ? hlTo : -1, refFrom: np && np.span > hlTo - from ? Math.max(0, hlTo - np.span) : from + 2 + tag.length, refTo: hlTo - 2 });
+      // notes inside the highlight (==words%%note%%==). One with no {N} is about the highlight's words before it, or
+      // after it when it comes first. within is the highlight it sits in.
+      if (m[2].includes('%%')) {
+        const a = from + 2 + tag.length;
+        for (const k of m[2].matchAll(/%%([^\n]*?)%%/g)) {
+          const p = noteParts(k[1]), at = a + k.index, end = at + k[0].length;
+          const front = !p.span && at === a;
+          let refFrom = front ? end : p.span ? Math.max(0, at - p.span) : a;
+          if (refFrom >= from && refFrom < a) refFrom = a;
+          out.push({ from: at, to: end, hl: null, color: null, open: 0, note: p.text, links: p.links, span: p.span, hlTo: at, noteFrom: at, refFrom, refTo: front ? hlTo - 2 : at, within: { from, open: 2 + tag.length, to: hlTo, color: tag ? tag[1] : 'y' } });
+        }
+      }
     } else {
       const np = noteParts(m[4]);
       out.push({ from, to, hl: null, color: null, open: 0, note: np.text, links: np.links, span: np.span, hlTo: from, noteFrom: from, refFrom: Math.max(0, from - np.span), refTo: from });
@@ -247,6 +259,14 @@ export function noteChange(text, pos, note, links) {
 export function noteColour(text, pos, colour) {
   const m = noteAt(text, pos);
   if (!m || m.refTo <= m.refFrom) return null;
+  if (m.within) {
+    // inside a highlight: that highlight changes colour, or comes off with the note remembering the words
+    const h = m.within, open = colour ? '==' + (colour !== 'y' ? `{${colour}}` : '') : '', shift = open.length - h.open;
+    let span = m.span && m.refFrom <= h.from ? m.span + shift : m.span;
+    if (!colour && !m.span && m.refTo === pos) span = pos - m.refFrom;
+    const insert = open + text.slice(h.from + h.open, pos) + noteStr(span, m.links, m.note) + text.slice(m.to, colour ? h.to : h.to - 2);
+    return { from: h.from, to: h.to, insert, pos: pos + shift };
+  }
   // the words before the note, whole highlights included
   let a = m.hl !== null ? Math.min(m.from, m.refFrom) : m.refFrom;
   for (const x of findMarks(text)) if (x.hl !== null && x.from < a && x.hlTo > a) a = x.from;
