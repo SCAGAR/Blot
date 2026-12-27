@@ -15,15 +15,20 @@ const stallErr = () => Object.assign(new Error('stalled'), { name: 'StallError' 
 const run = fn => {
   const p = chain.then(() => {
     if (hung) throw stallErr();
-    const w = Promise.resolve().then(fn).then(async v => { if (wrote && root) await writeMark(); return v; });
+    const mine = (job = { p: S.p, left: false });
+    const w = Promise.resolve().then(fn).then(async v => { if (wrote && root && !mine.left) await writeMark(); return v; }).finally(() => { if (job === mine) job = null; });
     hung = w;
     const clear = () => { if (hung === w) hung = null; };
     w.then(clear, clear);
     return stallGuard(w);
-  }).catch(e => { if (e?.name === 'StallError') { fail(e); return undefined; } throw e; });
+  }).catch(e => { if (e?.name === 'LeftError') return undefined; if (e?.name === 'StallError') { fail(e); return undefined; } throw e; });
   chain = p.catch(() => {});
   return p;
 };
+// A folder job belongs to the project it started on. If you switch projects while it runs, it stops at its next step:
+// from then on the open texts and the linked folder are another project's. Opening that project again finishes the job.
+let job = null;
+const still = base => { if (job && base === root && (job.left || S.p !== job.p)) throw Object.assign(new Error('project changed'), { name: 'LeftError' }); };
 const setState = (state, msg = '') => { S.sync.state = state; S.sync.msg = msg; if (state !== 'busy') S.sync.done = 0; emit(); };
 // every file read or written counts as progress; the badge shows the count, and a save that stops moving is stopped
 let tick = 0, tickShown = 0, hung = null, lastKey = 0;
@@ -75,8 +80,10 @@ export function manifestOf(p, stamp) {
 // ---------- file system helpers ----------
 const split = path => { const i = path.lastIndexOf('/'); return [i < 0 ? '' : path.slice(0, i), path.slice(i + 1)]; };
 async function dirAt(path, create, base = root) {
+  still(base);
   let d = base;
   if (path) for (const part of path.split('/')) d = await d.getDirectoryHandle(part, { create });
+  still(base);
   return d;
 }
 // A sync app (Syncthing, Dropbox) or Android itself can change a file in the moment between Blot looking at it and
@@ -125,11 +132,12 @@ async function readMarks() {
 const sameMarks = (a = {}, b = {}) => { const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
 async function writeAt(path, content, base = root) {
   const [dir, name] = split(path);
+  still(base);
   if (base === root && !path.startsWith(MARKS)) wrote = true;
   return retry(async () => {
     const fh = await (await dirAt(dir, true, base)).getFileHandle(name, { create: true });
     const w = await fh.createWritable();
-    try { await w.write(content); await w.close(); }
+    try { still(base); await w.write(content); await w.close(); }
     catch (e) { try { await w.abort(); } catch {} throw e; }
     const f = await fh.getFile();
     step();
@@ -146,6 +154,7 @@ async function readAt(path, first, base = root) {
     const fh = i === 0 && first ? first : await (await dirAt(dir, false, base)).getFileHandle(name);
     const file = await fh.getFile();
     step();
+    still(base);
     return { file, text: async () => file.text() };
   });
 }
@@ -156,10 +165,12 @@ async function readTextAt(path, first, base = root) {
     const file = await fh.getFile();
     const raw = await file.text();
     step();
+    still(base);
     return { file, raw };
   });
 }
 async function removeAt(path) {
+  still(root);
   wrote = true;
   try { const [dir, name] = split(path); await (await dirAt(dir, false)).removeEntry(name); } catch {}
 }
@@ -298,7 +309,7 @@ async function fullSync() {
       if (body !== local) {
         const localChanged = e ? hash(local) !== e.b : local.trim() !== '';
         if (!localChanged) { setText(id, body, 'sync'); changed.push(id); pulled++; }
-        else if (file.lastModified >= (n.tmod || 0)) { await addSnap(id, local, 'Conflict: this device’s version'); setText(id, body, 'sync'); changed.push(id); conflicts++; }
+        else if (file.lastModified >= (n.tmod || 0)) { await addSnap(id, local, 'Conflict: this device’s version'); still(root); setText(id, body, 'sync'); changed.push(id); conflicts++; }
         else { await addSnap(id, body, 'Conflict: version from the folder'); conflicts++; }
       }
       if (e && hash(raw) !== e.c && (n.mod || 0) <= (st.last || 0)) {
@@ -328,6 +339,7 @@ async function fullSync() {
       const mainAt = st.files[id]?.mt || p.nodes[id].tmod || 0;
       if (got.file.lastModified > mainAt) {
         await addSnap(id, local, 'Sync conflict: the other version');
+        still(root);
         setText(id, body, 'sync');
         changed.push(id);
       } else await addSnap(id, body, `Sync conflict: version from another device (${when})`);
@@ -498,6 +510,7 @@ const pushSoon = debounce(() => run(() => quickPush().catch(e => { if (isBusyErr
 const structSoon = debounce(() => syncNow(false), 3000);
 const lightSoon = debounce(() => run(() => lightPush().catch(fail)), 6000);
 const fail = e => {
+  if (e?.name === 'LeftError') return;
   console.error(e);
   if (e?.name === 'StallError') return setState('err', 'Saving to the folder stopped moving for a minute and a half, so Blot stopped waiting. Your work is safe in Blot. This usually means a sync app is holding the files: in Dropbox, right-click the project folder and choose Make available offline, let Dropbox finish, then tap here to try again.');
   setState('err', isBusyError(e)
@@ -545,6 +558,7 @@ export function syncNow(interactive) {
         } else setState('ok');
         return;
       } catch (e) {
+        if (e.name === 'LeftError') return;
         if (isBusyError(e) && attempt < 2) { await sleep(1500 * (attempt + 1)); continue; }
         fail(e);
         if (isBusyError(e)) tryAgainSoon(60000);
@@ -603,7 +617,7 @@ on('project-open', async id => {
     if (h && S.p?.id === id) { root = h; S.sync.linked = true; S.sync.name = h.name; emit(); syncNow(false); }
   } catch (e) { console.error(e); }
 });
-on('project-close', () => { root = null; pushQ.clear(); pushSoon.cancel(); structSoon.cancel(); lightSoon.cancel(); });
+on('project-close', () => { if (job) job.left = true; root = null; pushQ.clear(); pushSoon.cancel(); structSoon.cancel(); lightSoon.cancel(); });
 on('text', id => { if (root) { pushQ.add(id); pushSoon(); } });
 on('struct', () => { if (root) structSoon(); });
 on('light', () => { if (root && !structSoon.pending()) lightSoon(); });
@@ -680,16 +694,17 @@ async function extrasOf(p) {
   return out;
 }
 export async function buildZip(p) {
+  const texts = S.texts, images = p === S.p ? S.images : null; // taken now: you may switch projects while this waits
   const extras = await extrasOf(p);
   const { paths } = pathMap(p), out = {};
   for (const id of Object.keys(p.nodes)) {
     const n = p.nodes[id];
     if (n.type !== 'doc') continue;
     const path = paths[id] || `Trash/${id} ${safeName(n.title)}.md`;
-    out[path] = strToU8(fileFor(n, S.texts[id] ?? ''));
+    out[path] = strToU8(fileFor(n, texts[id] ?? ''));
   }
   out['_blot/project.json'] = strToU8(JSON.stringify({ ...manifestOf(p, 'backup'), sessions: p.sessions }));
-  if (p === S.p && Object.keys(S.images || {}).length) out['_blot/images.json'] = strToU8(JSON.stringify(S.images));
+  if (Object.keys(images || {}).length) out['_blot/images.json'] = strToU8(JSON.stringify(images));
   for (const r of extras.ink) out[`_blot/ink/${r.nid}.json`] = strToU8(JSON.stringify({ mod: r.mod, paras: r.paras }));
   if (extras.versions.length) out['_blot/versions.json'] = strToU8(JSON.stringify(extras.versions));
   return zipFiles(out);

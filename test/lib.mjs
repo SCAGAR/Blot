@@ -1,8 +1,14 @@
 import { createRequire } from 'node:module';
-const require = createRequire('/opt/npm-tools/node_modules/');
-export const { chromium } = require('playwright');
+import fs from 'node:fs';
+// Playwright is a global tool on the build machine, not a dependency of the app: look in the usual places
+const require = createRequire(import.meta.url);
+const playwright = () => {
+  for (const id of ['playwright', '/opt/npm-tools/node_modules/playwright', '/opt/node-tools/node_modules/playwright']) { try { return require(id); } catch { /* next */ } }
+  throw new Error('Playwright not found: npm install -g playwright');
+};
+export const { chromium } = playwright();
 export async function open(opts = {}) {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ ...(fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome' } : {}), args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1400, height: 875 }, serviceWorkers: opts.sw ? 'allow' : 'block', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], ...(opts.ctx || {}) });
   const page = await ctx.newPage();
   const errs = [];

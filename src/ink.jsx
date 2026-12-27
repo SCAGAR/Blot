@@ -84,7 +84,8 @@ export function MarkupView({ id, split }) {
     const k = ink.current;
     db.put('ink', { k: key, pid: S.p.id, nid: id, mod: k.mod, paras: k.paras.filter(e => e.strokes.length) }).then(() => fire('ink'));
   }, 700)).current;
-  useEffect(() => () => save.flush(), []);
+  // saved on leaving, and at once when Blot goes to the background
+  useEffect(() => { const off = on('hide', save.flush); return () => { off(); save.flush(); }; }, []);
 
   const text = S.texts[id] ?? '';
   const blocks = mdBlocks(text);

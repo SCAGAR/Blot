@@ -2,7 +2,7 @@
 // When the manuscript follows the outline, acts divide it and chapters you have planned but not
 // written wait in their place with their plan, ready to start.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { S, N, emit, select, setText, docsUnder, wcOf, rootOf, openDialog, toast, chaptersIn, chapterName, isPartFolder, hasParts, isChapter } from './store.js';
+import { S, N, on, emit, select, setText, docsUnder, wcOf, rootOf, openDialog, toast, chaptersIn, chapterName, isPartFolder, hasParts, isChapter } from './store.js';
 import { Icon } from './ui.jsx';
 import { fmtNum, mdBlocks, inlineHtml, escapeHtml } from './util.js';
 import { makeEditor } from './editor.js';
@@ -42,7 +42,10 @@ function useInline() {
     }, S.prefs);
     a.id = null;
     api.current = a;
-    return () => { a.destroy(); api.current = null; };
+    // a sync, a tool or another editor changed the open scene: show that, so typing here never writes over it
+    const follow = x => { if (x === a.id && a.text() !== (S.texts[x] ?? '')) { a.setText(S.texts[x] ?? ''); marks(); } };
+    const off = on('text-external', follow), off1 = on('text', follow);
+    return () => { off(); off1(); a.destroy(); api.current = null; };
   }, []);
   const open = (id, pos) => {
     const a = api.current;

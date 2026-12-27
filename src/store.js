@@ -289,10 +289,10 @@ export async function openProject(id) {
   if (rescue && rescue.p) p = rescue.p;
   migrate(p);
   const rows = await db.byIndex('texts', 'pid', id);
-  S.texts = {};
-  for (const r of rows) S.texts[r.nid] = r.text;
-  if (rescue) await applyRescue(p, rescue);
-  for (const n of Object.values(p.nodes)) if (n.type === 'doc' && S.texts[n.id] == null) S.texts[n.id] = '';
+  const texts = {};
+  for (const r of rows) texts[r.nid] = r.text;
+  if (rescue) await applyRescue(p, rescue, texts);
+  for (const n of Object.values(p.nodes)) if (n.type === 'doc' && texts[n.id] == null) texts[n.id] = '';
   // Until 2026.11.25 empty lines never showed or compiled, and scenes read back from a project folder carried one
   // between every paragraph. Empty lines now mean space you left on purpose, so the old ones are taken out once.
   if (!p.listsClean) {
@@ -305,23 +305,25 @@ export async function openProject(id) {
   }
   if (!p.blanksKept) {
     const st = p.local?.sync?.files || {}, fixed = [];
-    for (const [nid, t] of Object.entries(S.texts)) {
+    for (const [nid, t] of Object.entries(texts)) {
       if (typeof t !== 'string' || !/\n[ \t]*\n/.test(t)) continue;
       const clean = t.replace(/([^\\\n])[ \t]*\n(?:[ \t]*\n)+/g, '$1\n');
       if (clean === t) continue;
       if (st[nid] && st[nid].b === hash(t)) st[nid].b = hash(clean); // the folder copy is not a change made here
-      S.texts[nid] = clean;
+      texts[nid] = clean;
       fixed.push(nid);
     }
     p.blanksKept = true;
-    if (fixed.length) await db.putMany('texts', fixed.map(nid => ({ k: id + '/' + nid, pid: id, nid, text: S.texts[nid] })));
+    if (fixed.length) await db.putMany('texts', fixed.map(nid => ({ k: id + '/' + nid, pid: id, nid, text: texts[nid] })));
     await db.put('projects', p);
   }
-  S.images = (await db.get('kv', 'img:' + id)) || {};
+  const images = (await db.get('kv', 'img:' + id)) || {};
   // pictures used to live inside the project file; they now have their own record, so saving stays quick
   let movedPics = false;
-  for (const n of Object.values(p.nodes)) if (typeof n.image === 'string' && n.image.startsWith('data:')) { const v = Date.now(); S.images[n.id] = { v, d: n.image }; n.image = 'v' + v; movedPics = true; }
-  if (movedPics) { await db.put('kv', S.images, 'img:' + id); await db.put('projects', p); }
+  for (const n of Object.values(p.nodes)) if (typeof n.image === 'string' && n.image.startsWith('data:')) { const v = Date.now(); images[n.id] = { v, d: n.image }; n.image = 'v' + v; movedPics = true; }
+  if (movedPics) { await db.put('kv', images, 'img:' + id); await db.put('projects', p); }
+  S.texts = texts;
+  S.images = images;
   S.p = p;
   passWc.clear();
   fire('project-loaded', p);
@@ -394,12 +396,12 @@ function readRescue(p) {
   if (!(r.ts > (p.mod || 0))) { try { localStorage.removeItem(RESCUE); } catch {} return null; }
   return { p: r.p && r.p.id === p.id && (r.p.mod || 0) >= (p.mod || 0) ? r.p : null, texts: r.texts || {} };
 }
-async function applyRescue(p, r) {
+async function applyRescue(p, r, texts) {
   const rows = [];
   for (const [nid, t] of Object.entries(r.texts)) {
     const n = p.nodes[nid];
     if (!n || n.type !== 'doc' || typeof t !== 'string') continue;
-    S.texts[nid] = t;
+    texts[nid] = t;
     n.wc = countWords(t);
     rows.push({ k: p.id + '/' + nid, pid: p.id, nid, text: t });
   }

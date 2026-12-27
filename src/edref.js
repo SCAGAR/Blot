@@ -181,7 +181,7 @@ export function splitScene() {
 function unsplit(id, nid, whole, before, after, pos) {
   if (!N(id) || !N(nid) || rootOf(nid) === 'trash') return toast('That split cannot be undone any more: the new scene was moved or deleted.');
   const a = S.texts[id] ?? '', b = S.texts[nid] ?? '';
-  const text = a === before && b === after ? whole : [a.replace(/\s+$/, ''), b.replace(/^\s+/, '')].filter(Boolean).join('\n\n');
+  const text = a === before && b === after ? whole : [a.replace(/\s+$/, ''), b.replace(/^\s+/, '')].filter(Boolean).join('\n');
   setText(id, text, 'tool');
   purgeNode(nid);
   ed.pending = { id, from: Math.min(pos, text.length), to: Math.min(pos, text.length) };

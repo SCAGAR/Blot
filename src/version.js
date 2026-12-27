@@ -1,6 +1,10 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.11.30';
+export const VERSION = '2026.12.27';
 export const NEWS = [
+  'Fixed: in the manuscript view or the right-hand side, typing could write over newer words (from your other device, or typed in another part of the screen). Every open copy of a scene now follows the others.',
+  'Fixed: switching projects while the folder was still saving could stop with a “Folder problem”. The save now stops cleanly and finishes when you open that project again, and a backup made at that moment keeps all its scenes.',
+  'Fixed: undoing a scene split after more typing no longer adds an empty line.',
+  'Updates arrive more reliably: a new version is now always fetched fresh, not from the browser’s old copy.',
   'Syncthing helpers: when a scene was edited on two devices before they synced, Syncthing leaves a “sync-conflict” copy. Blot now keeps the newer version as the scene, puts the other in its History, removes the copy and tells you.',
   'While Blot is open it takes a quick look every 30 seconds (once you stop typing for a moment), so changes from your other devices show up without switching away. Each device leaves a small note in the folder when it changes something, so a look with nothing new reads only those notes instead of every scene: quick even on a phone. The badge says “Checking for changes…” for these, not “Saving…”.',
   'Highlights, the purple note wash and Prose lens colours no longer overlap into dark stripes when line spacing is tight (as in focus mode on the phone). Selected text no longer stripes either.',

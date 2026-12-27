@@ -21,7 +21,7 @@ let customCache = { sig: '', set: null };
 function custom() {
   const own = S.p?.settings.dict || [];
   const names = wikiEntries().flatMap(e => [e.title, ...(e.aliases || [])]).flatMap(x => x.split(/[^\p{L}'’]+/u)).filter(Boolean);
-  const sig = own.length + '|' + names.join(',');
+  const sig = S.p?.id + '|' + own.length + '|' + names.join(',');
   if (sig !== customCache.sig) customCache = { sig, set: new Set([...own, ...names].flatMap(w => [w, w.toLowerCase()])) };
   return customCache.set;
 }

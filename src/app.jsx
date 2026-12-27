@@ -452,7 +452,12 @@ function EditorPane({ id, hidden }) {
     const pg = ed.pending;
     if (pg && pg.id === id) { ed.pending = null; setTimeout(() => ed.api?.goto(pg.from, pg.to), 40); }
   });
-  useEffect(() => on('text-external', x => { if (x === ed.id && ed.api && ed.api.text() !== (S.texts[x] ?? '')) { ed.api.setText(S.texts[x] ?? ''); runLens(); } }), []);
+  // ('text' too: the same scene can be open in the manuscript view or the right-hand side and be typed in there)
+  useEffect(() => {
+    const follow = x => { if (x === ed.id && ed.api && ed.api.text() !== (S.texts[x] ?? '')) { ed.api.setText(S.texts[x] ?? ''); runLens(); } };
+    const a = on('text-external', follow), b = on('text', follow);
+    return () => { a(); b(); };
+  }, []);
   useEffect(() => on('project-open', () => { ed.id = null; }), []);
 
   const n = id && N(id);
@@ -692,10 +697,11 @@ function SidePane({ mainId }) {
     }, S.prefs);
     a.id = null;
     api.current = a;
-    const off = on('text-external', x => { if (x === a.id && a.text() !== (S.texts[x] ?? '')) a.setText(S.texts[x] ?? ''); });
+    const follow = x => { if (x === a.id && a.text() !== (S.texts[x] ?? '')) { a.setText(S.texts[x] ?? ''); marks(); } };
+    const off = on('text-external', follow), off1 = on('text', follow);
     const off2 = on('struct', () => marks());
     const off3 = on('spell-ready', () => marks());
-    return () => { off(); off2(); off3(); a.destroy(); api.current = null; };
+    return () => { off(); off1(); off2(); off3(); a.destroy(); api.current = null; };
   }, []);
   useEffect(() => {
     const a = api.current;

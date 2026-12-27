@@ -30,6 +30,7 @@ node test/tw.mjs        # typewriter mode keeps the caret centred
 node test/reload.mjs    # 30 reloads in a row (caught a startup race once)
 node test/u.mjs … zz.mjs  # 2026.11.19 features: colours and hotkeys, outline versions, cast, split view, Quick Share, guide, themes
 node test/backups.mjs   # backup pruning by date and per project (renames, similar names, keep counts), pen marks and kept versions in zips
+node test/fixes6.mjs    # 2026.12.27: project switch during a folder save, editors following each other, undo of a split
 node test/fixes.mjs     # save-as-you-type boxes, rescue copy on close, Marks pen button, Royal Road include, back swipe, split undo, arcs
 node test/perf.mjs      # a 200,000-word book with the CPU slowed 4x: Editing-mode typing and backups do not stall the page
 node test/fixes4.mjs    # 2026.11.26: Read, notes with spans, Tidy, menus near the bottom, crash guard
@@ -173,3 +174,12 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - Pictures in the text: `{\*\shppict{\pict {\*\nisusfilename name.png}…}}` with a `\nonshppict` copy.
 - Binder metadata: `LabelID`, `StatusID`, `IncludeInCompile`, `CustomMetaData/MetaDataItem/{FieldID,Value}` (List fields store an option ID, defined in `CustomMetaDataSettings`), and `Keywords/KeywordID` as a child of the BinderItem (names in the project-level `Keywords`, nested).
 - The export writes these same structures, uses the Heading 1, Heading 2 and Block Quote style IDs from Scrivener's own templates, and keeps a wiki entry's kind, other names, part and details in its notes after a `Blot wiki:` line so they come back on import. Not verified in Scrivener itself: whether Scrivener 3 accepts the exported project without asking to update it. Everything was checked by reading it back with Blot and pandoc.
+
+## 2026.12.27: data-safety fixes
+
+- Folder jobs belong to one project. `run()` in `sync.js` records it, and every file step calls `still()`, which stops the job (quietly, `LeftError`) after `project-close`. Any new file helper needs the same check.
+- `openProject` loads texts and pictures into locals and swaps them in together with `S.p`, so `S.texts` never belongs to a different project than `S.p`.
+- Every editor (main, right-hand side, manuscript view) follows both `text` and `text-external`, so no open copy of a scene goes stale.
+- The service worker precaches with `cache: 'reload'` and reads only its own cache.
+- Known and not fixed: progress-only changes (`touch('light')`) also raise `structMod`, so a device that only read in Editing mode or typed in the scratchpad can win over a rename or reorder another device made before the two synced. Fixing it means merging `pass` and `scratch` separately from the tree.
+- `test/hero.mjs` and `test/shots2.mjs` (screenshot scripts) look for buttons that no longer exist.

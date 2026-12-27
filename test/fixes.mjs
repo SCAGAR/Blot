@@ -103,7 +103,7 @@ await page.keyboard.press('Control+Shift+Enter'); await wait(400);
 await page.keyboard.type('Added. ');
 await wait(300);
 await page.click('.toast button:has-text("Undo")'); await wait(400);
-check('words typed after the split are kept when it is undone', await ev(id => __blot.S.texts[id], ids.a) === 'First half of the scene.\n\nAdded. Second half of the scene.', JSON.stringify(await ev(id => __blot.S.texts[id], ids.a)));
+check('words typed after the split are kept when it is undone', await ev(id => __blot.S.texts[id], ids.a) === 'First half of the scene.\nAdded. Second half of the scene.', JSON.stringify(await ev(id => __blot.S.texts[id], ids.a)));
 
 // ---------- arcs, not acts ----------
 await page.click('.b-tools button[title="Outline"]'); await wait(400);
