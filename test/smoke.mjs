@@ -1,0 +1,17 @@
+import { createRequire } from 'node:module';
+const require = createRequire('/opt/npm-tools/node_modules/');
+const { chromium } = require('playwright');
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await browser.newContext({ viewport: { width: 1400, height: 875 }, serviceWorkers: 'block' });
+const page = await ctx.newPage();
+const errs = [];
+page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
+page.on('pageerror', e => errs.push('PAGEERROR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
+await page.goto('http://localhost:8123/');
+await page.waitForSelector('.app', { timeout: 8000 }).catch(() => {});
+await page.waitForTimeout(600);
+await page.screenshot({ path: 'test/shot1.png' });
+console.log('title:', await page.title());
+console.log('rows:', await page.locator('.row').count());
+console.log(errs.join('\n') || 'no console errors');
+await browser.close();

@@ -1,0 +1,20 @@
+import { open } from './lib.mjs';
+const { browser, page } = await open({ ctx: { deviceScaleFactor: 2, colorScheme: 'light' } });
+const wait = ms => page.waitForTimeout(ms);
+await page.evaluate(() => {
+  const { store, S } = __blot;
+  const p = S.p, ch1 = p.nodes.manuscript.children[0], s1 = p.nodes[ch1].children[0];
+  store.setMeta(s1, { title: 'Opening scene', status: 'Draft 2', label: 'Plot turn', synopsis: 'One line about what happens here.' });
+  const s2 = store.addNode(ch1, 'doc', { title: 'Second scene', meta: { status: 'First draft', label: 'Training', synopsis: 'Another card.' } });
+  const ch2 = store.addNode('manuscript', 'folder', { title: 'Chapter 2' });
+  store.addNode(ch2, 'doc', { title: 'Third scene', meta: { status: 'To do' } });
+  store.select(Object.values(p.nodes).find(n => n.title === 'Start here').id);
+});
+await wait(400);
+await page.screenshot({ path: 'test/hero-day.png' });
+await page.click('.row:has-text("Chapter 1")');
+await wait(300);
+await page.click('.top button[title="Switch to night"]');
+await wait(300);
+await page.screenshot({ path: 'test/hero-cards-night.png' });
+await browser.close();

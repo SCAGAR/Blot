@@ -1,0 +1,175 @@
+# Blot: notes for whoever works on this next
+
+## Build and test
+
+```
+npm install
+node mkicons.mjs        # only if the icon changes (needs sharp)
+node build.mjs          # writes dist/ : index.html (everything inlined), sw.js, manifest, icons
+node test/serve.mjs &   # serves dist/ on http://localhost:8123
+node test/a.mjs         # editor, notes, binder, corkboard, persistence
+node test/b.mjs         # folder sync, conflicts, second device, backups, import
+node test/c.mjs         # compile, editing mode, stats, release tracker, lens, grammar, ink, themes
+node test/d.mjs         # touch drag, pen ink, service worker, offline
+node test/e.mjs         # wiki, outline board, trash sync, manuscript view, replace, compare, EPUB, backup folder
+node test/f.mjs         # themes, pause, pen marks over the text, pop-out, map
+node test/g.mjs         # spell check, suggestions, personal dictionary
+node test/h.mjs         # touch menu, focus bar, rename, typed outline and map, every import path, Scrivener round trip
+node test/j.mjs         # outline drives the manuscript, binder follows, manuscript view, two scenes, typewriter in focus only, pen marks
+node test/k.mjs         # wiki pages, [[links]], preview card, wiki export, card stacks, grid
+node test/l.mjs         # Scrivener zips with Windows backslashes; a project whose text files cannot be seen imports nothing
+node test/m.mjs         # Scrivener style tags (<$Scr_Ps::0>) left in older imports are cleaned once on open
+node test/n.mjs         # grammar check spelling results skip names, wiki names and dictionary words (LanguageTool is stubbed)
+node test/o.mjs         # folder sync rides out files another app is changing (InvalidStateError): retries, skips, never overwrites what it could not read
+node test/p.mjs         # a book with parts (Arc > section > numbered chapter): chapters, status bar, outline moves, binder, compile, manuscript view
+node test/q.mjs         # outline undo and redo, including a trashed chapter and a chapter started from a plan
+node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
+node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
+node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/tw.mjs        # typewriter mode keeps the caret centred
+node test/reload.mjs    # 30 reloads in a row (caught a startup race once)
+node test/u.mjs … zz.mjs  # 2026.11.19 features: colours and hotkeys, outline versions, cast, split view, Quick Share, guide, themes
+node test/backups.mjs   # backup pruning by date and per project (renames, similar names, keep counts), pen marks and kept versions in zips
+node test/fixes.mjs     # save-as-you-type boxes, rescue copy on close, Marks pen button, Royal Road include, back swipe, split undo, arcs
+node test/perf.mjs      # a 200,000-word book with the CPU slowed 4x: Editing-mode typing and backups do not stall the page
+node test/fixes4.mjs    # 2026.11.26: Read, notes with spans, Tidy, menus near the bottom, crash guard
+node test/fresh2.mjs    # 2026.11.22: line breaks, split divider, focus themes, messages over dialogs, Fill in dates after launch, session sync, long map, phone layout
+node test/fresh.mjs     # 2026.11.21: colour panel, resizable sides, toolbar hide, right-click menu, docking, release goals, wiki lists, themes, paused editing
+node test/scriv.mjs     # 2026.11.24: Scrivener 3 import (a project laid out the way Scrivener writes one) and export, then a round trip back
+node test/tablet.mjs    # 2026.11.24: Tab S9+ sizes and touch targets, the keyboard opening, the database connection closing, 600 scenes on a slow CPU
+node test/fixes2.mjs    # 2026.11.24: typing in Settings survives redraws, removed statuses still show, runs of underscores are not italic
+```
+
+Run them a few at a time: started all at once, the Chromes starve each other and time out. Test l writes its own Scrivener zips to /tmp/scrivt2.
+
+Tests drive headless Chrome through Playwright. Folder sync is tested against the browser's private file system (same handle API as a real folder). Paths to Playwright and Chrome are set at the top of `test/lib.mjs`.
+
+## Layout
+
+| File | What it holds |
+|---|---|
+| `src/store.js` | App state, project and tree model, text changes, version history, sessions, edit-pass progress |
+| `src/db.js` | IndexedDB wrapper (projects, texts, snaps, ink, kv) |
+| `src/sync.js` | Project folder mirror, conflict rules, backups, restore |
+| `src/zipwork.js` | The background worker that builds backup zips |
+| `src/editor.js` | CodeMirror 6 setup: live formatting, highlights, note chips, smart punctuation, overlays |
+| `src/edref.js` | The live editor handle plus actions other panels call on it |
+| `src/lens.js` | Prose lens analysis and the LanguageTool client |
+| `src/io.js` | Markdown import; compile to Markdown, HTML, text, Word |
+| `src/outline.jsx` | Outline (typed rows), Board and Map, all over `p.rows` |
+| `src/manuscript.jsx` | Manuscript view: a folder or the whole book as one document, one CodeMirror moved into whichever scene you tap |
+| `src/boards.jsx` | Card stacks and grids (node types `cards` and `grid`, contents in `node.data`, saved in the manifest) |
+| `src/story.js`, `src/story.jsx` | Story wiki (notes with a `kind`, `facts`, `image`), the outline model and `reconcile()`, project-wide replace, version compare |
+| `src/convert.js` | Import (text, Markdown, RTF, Word, folders, zips, Scrivener projects) and Scrivener 3 export |
+| `src/ink.jsx` | S Pen markup layer (ink anchored per paragraph) |
+| `src/app.jsx` | Shell: binder, top bar, editor pane, status bar, inspector, search |
+| `src/panels.jsx` | Corkboard, trash, stats, release tracker, compile, settings, projects |
+| `src/ui.jsx` | Icons, dialogs, menus, toasts, drag and drop |
+
+## Rules the code keeps
+
+- IndexedDB is always the working copy. A linked folder is a mirror that is also read back.
+- Sync never deletes text. A file that vanishes is rewritten. When both sides changed, the newer wins and the other goes to that scene's History.
+- Scene files: front matter (`id`, `title`, `status`, `label`, `pov`, `synopsis`) then the text. The `id` is how a file is matched after renames.
+- `_blot/project.json` holds the tree and settings. Its `stamp` changes on every write so another device can tell it moved.
+- Highlights are `==text==`, notes are `%%text%%`, a note directly after a highlight belongs to it.
+- Only user typing counts toward writing sessions (`setText(..., 'user')`). Any other source refreshes the open editor.
+
+## Not verified on real hardware
+
+Everything was tested in desktop Chrome with emulated touch and pen. Still to confirm on the Tab S9+: typing with the Samsung keyboard and S Pen handwriting in the editor, whether Chrome keeps folder permission between launches, and pen palm rejection in the markup view.
+
+## The outline model
+
+`p.rows` is one flat list of `{ id, level 1-3, text, notes, color, link }`; hierarchy comes from order and level, like an outliner. Level 2 rows link to top-level manuscript nodes (chapters), level 3 rows to scenes. With `p.followOutline` on, `reconcile()` (a `structHooks` entry, run on every structural `touch()`) gives every chapter a row and sets `manuscript.children` to the row order. A chapter moved in the binder or on the corkboard sets `moved.id` in `moveNode()`, and reconcile moves that chapter's row to match instead of undoing the move. Old projects (`p.outline` parts and `p.beats`) are converted once by `migrateOutline()` on load, keeping the manuscript order.
+
+Pen marks over the editor: `useInkOverlay()` in app.jsx aligns the stored ink to today's paragraphs (same `align()` as the markup page) and hands per-paragraph SVG paths to a CodeMirror `layer`. While it shows, `.ed-pane.ink-on` sets the markup page's font, line height and column width (scaled by `--ink-s`) so lines wrap identically, and `api.relayout()` forces CodeMirror to measure every line again.
+
+## Chapters and parts
+
+`isPartFolder(id)`: a Manuscript folder holding other folders (or one that did and is now empty, marked `n.part`). `chaptersIn()` walks parts and returns chapters in reading order: non-part folders, and scenes sitting directly in the Manuscript or a part. `chapterOf(id)` climbs to the first ancestor whose parent is the Manuscript or a part. `reconcile()` uses `chaptersIn()`; `applyOrder()` puts chapters in the outline's order, moving a chapter into the part of the chapter it now follows (or keeping it at the start of its own part at an edge). Any move inside the Manuscript sets `moved.id`, after which the rows follow the binder instead.
+
+## Pictures, undo, updates
+
+Wiki pictures: `S.images` (`{ id: { v, d } }`) in IndexedDB `kv` under `img:<project id>`, `_blot/images.json` in the folder (newer `v` wins per entry), and in backups. Nodes keep only a version token in `image`. Outline undo: `trackRows` (a struct hook in outline.jsx) remembers each change to `p.rows`, grouping typing in one row. `src/version.js` holds VERSION and NEWS for the one-time update notice; bump both with each release.
+
+## 2026.11.19 additions
+- Markup: `=={r|g|b|p}text==` coloured highlights, `<span style="color:#hex">` coloured type, notes take their highlight's colour. Ctrl+H / Ctrl+M|N / Ctrl+Shift+Enter (split into next scene).
+- Folder `tier` (arc | subarc | chapter) feeds the outline via `syncParts`. Outline rows: title + `sum`, `alts` versions (alt docs carry `node.alt`, skipped by counts/compile), OutlinePanel in split view, Cast tab (`node.cast`, wiki `role`).
+- Quick Share: `shareProject` (Web Share files) + manifest `share_target` + sw POST `/receive` → cache `incoming-share` → `?received=1` in main.jsx. Re-add the PWA for the share target to register.
+- Guide in Settings: `src/guide.jsx`, screenshots in `src/guideimgs.js` (regenerate with `test/guideshots.mjs`, then re-encode to JPEG).
+- Themes added: sakura, deepsea, library, matcha, twilight, frost, eclipse, shatter, eink.
+- Tests added: u v w x y z (share) zz (guide, themes, settings).
+
+## 2026.11.20 (safety review)
+- Backups: `buildZip(p)` is async and returns the zip from a worker (`src/zipwork.js`, bundled by build.mjs into `__ZIP_WORKER__`; falls back to `zipSync` here). Zips carry `_blot/ink/<id>.json` and `_blot/versions.json` (non-automatic snaps, newest 3 per scene); `restoreZip` puts both back. `backupBlob()` is async too.
+- Pruning: project-folder daily zips are pruned by the date in the name, whatever the project was called (`pruneDaily`). The backup folder only ever prunes zips listed in `p.local.bakFiles` (the ones this project wrote on this device; the first run adopts exact-name matches). Counts: `prefs.dailyKeep` (14), `prefs.bakKeep` (30). `backupNow` runs one at a time.
+- Rescue copy: a closing page's IndexedDB writes are cancelled, so on hide `writeRescue()` puts unsaved texts and the project in localStorage `blot-rescue`; `openProject` takes it back when it is newer than the stored project (`readRescue`/`applyRescue`). Coming back to the page clears it. Saving also happens every 3 s during non-stop typing.
+- `LiveInput` saves 800 ms after typing stops, on blur, on unmount and on the `hide` event (fired before the flush on hide). Key it per item. Synopsis, scene notes, POV, title, scratchpad and index-card synopses use it.
+- `passProgress()` caches each scene's words-before-position (`passWc`), so Editing mode does not recount the book on every render.
+- Enter inserts a single newline and every line is a paragraph; scene files double single newlines so Markdown apps see paragraphs (imports use single newlines between paragraphs). Shift+Enter (since 2026.11.22) inserts a backslash and a newline, Markdown's hard break: `softEnd()` in util.js spots it, `mdBlocks()` joins such lines into one block with `\n` inside, `inlineHtml()` turns that into `<br/>`, toMarkdown writes a backslash and a newline, Word gets `<w:br/>`, Scrivener RTF `\line`, `fileFor()` does not double it, and the editor hides the backslash and gives the line `cm-soft` (no paragraph gap). The old `paraKeys` in editor.js were never installed and are gone.
+
+## 2026.11.21
+- Colour panels (`FmtPop` in app.jsx) render outside `.fmt`, at `S.ui.fmtAt`. `.fmt` has `overflow-x: auto`, which clipped the old absolutely positioned panel on every screen: Playwright scrolled to it, so tests passed while the tablet showed nothing. fresh.mjs now checks the panel with `elementFromPoint`.
+- `addNote` with a selection inserts `%%%%` after it and no `==` (item 4 of the request). A note right after a highlight still belongs to it.
+- Resizable sides: `Resizer` in app.jsx sets `--bwu`/`--iwu` on `.app` while dragging, then `prefs.bw`/`prefs.iw` (0 = default). The grid uses `var(--bw, min(var(--bwu), 42vw))`, so `.no-binder` (which sets `--bw: 0`) still wins. Container queries on `.b-head` (334px) and `.insp` (300px) drop button captions when narrow.
+- `prefs.fmtHide` hides `.main-pane > .fmt`; `.fmt-show` brings it back. `editorMenu()` handles contextmenu on the main and side editors for mouse and pen (touch keeps Android's menu; Shift gives the browser's).
+- Split view: `S.view === 'side'` now shows `SidePane` beside any selected node (stage gets `.split` when the main view is not a scene). `S.ui.side` may be a scene, `@outline`, `@scratch` or a folder (read-through). `dockPop()` (store.js) moves `S.ui.pop` there.
+- Editing timer: `setMode('write')` parks the edit session (`S.parked`, saved as `p.parked`, device-local, not in the manifest) instead of ending it; `setMode('edit')` resumes it. `finishEditing()` ends it and shows the summary. On open, a live edit session is parked, not ended; a parked session from an earlier day is filed by `staleParked()`.
+- Release goals: `settings.goals = [{ id, kind: ready|backlog|patAhead|rr|pat, target }]`, migrated from `launch.target`. `launch.status` is still the "counts as finished" status.
+- Wiki lists: `settings.wikiKinds` (Character and Place fixed: the cast code tests those names) and `settings.roles` (`[id, name, colour]`). `kindsList()`, `rolesList()`, `renameKind()` (moves entries and their fields), `KindSelect`, `RoleSelect`, `WikiListsEditor` (`S.ui.wedit`).
+- Map (`StoryMap` in outline.jsx): a timeline of `items` (chapters, plus unwritten level-2 rows placed after the chapter they follow), people from `castOf()` per chapter, laid out in lanes by interval (characters up, the rest down), strings drawn with `smooth()`. `S.ui.mapStep` is the spacing (zoom); pinch and Ctrl+wheel change it. Capped at 80 people.
+- Themes: `THEMES` in panels.jsx (third field marks new ones), `prefs.themeFav`, `prefs.themeAway`. Twelve new themes at the end of styles.css; some paint `.main`, `.binder`, `.insp` backgrounds or the caret.
+
+## 2026.11.22
+- Sessions sync: `syncSessions()` in sync.js merges `_blot/sessions.json` both ways with `mergeSessions()`: ids in `p.sessionsGone` / `_blot/sessions-gone.json` stay removed, and a session's newer `mod` wins. Stats sets `mod` on an edit and adds to `sessionsGone` on a removal. sessions.json is rewritten whenever its content differs (it used to compare only the count).
+- Release: `planDates()` in panels.jsx. Posted chapters keep their dates; before launch it runs from launch day, after it from the day after the last posted chapter or today, whichever is later, daily for the first `sched.daily` chapters and then on `sched.days`. Patreon dates are never in the past once launched.
+- Phone: the top bar's middle (`.top-mid`) scrolls sideways and the binder and inspector buttons stay at the ends; crumbs hide under 600px. `.overlay` uses `minmax(0, 1fr)` so dialogs fit; `.d-body` scrolls sideways if a table must. `.fmt` children do not shrink.
+- `.app:has(.overlay) .toasts` moves messages to the top; the welcome toast has `welcome: true`, lasts 30 s and is dropped when Settings opens.
+- Split divider: `SplitDrag` in app.jsx sets `--sw` on `.stage` (prefs.sw, 20 to 80 percent; 0 = half).
+- Map: `win` in StoryMap is the visible stretch in 1,200px steps; `MapStrings` and the chapter buttons draw only inside it (a 300-chapter test went from about 10,000 SVG elements to about 900).
+- Focus bar Theme button: `themeMenu()` lists `prefs.themeFav` (or, with none, every theme not tucked away).
+
+## 2026.11.25
+- Plan page: src/plan.jsx. `p.plan = { lines: [{ id, text, links: [{ t: 'row'|'node'|'wiki', id, q? }] }] }`, saved in the manifest (sync.js manifestOf/adopt, store.js restore). `q` ties only those words (first occurrence is highlighted by the Mirror div behind a transparent textarea). A `row` link to a planned chapter that is later written matches its chapter (`sameTarget`). `planLinesFor`/`linesForRow` feed the outline chip, board card, inspector (app.jsx Details) and wiki card (story.jsx WikiTab).
+- Outline moves into binder folders: story.js `moveBlock` records `outlineMoved.ids` (not for reconcile's own moves); `reconcile` then runs `intoFolders` so a chapter row under an arc/sub-arc row that has `folder` moves into that folder before `applyOrder`. `syncParts` places an empty labelled folder after whatever precedes it in the binder (it used to go last). outline.jsx: `addSubArc` (a folder inside a folder arc when following the outline), `putChapters` + ChapterPicker (`S.ui.putInto`), `parentArc`. The dialog's view is `S.ui.olview` (no local state), so `openPlanLine` can switch to it.
+- Statuses/labels: store.js `CLEAN_STATUSES`, `CLEAN_LABELS`, `cleanLists(p)` / `uncleanLists(p, before)`; run once per project (`p.listsClean`) with an Undo toast.
+- Backup age: app.jsx `BackupAge`, `lastBackup(p)` = max of `p.local.bakAt` (backup folder or download) and `p.local.sync.backupAt` (daily zip in the project folder); reminder in the daily nudge effect.
+- Narrow screens (<700px) hide the Link and Picture toolbar buttons (`.fmt-wide`); they are in the text menu.
+- Tests added: backuplists.mjs, subarc.mjs, plan.mjs (plus fixes3, touchmenu, lenskeep, multisel, linkpic from earlier in the round).
+
+## 2026.11.29–30
+- Syncthing: fullSync collects `*.sync-conflict-*` files, matches each to its scene (front-matter id, else the original path), keeps the newer text as the scene, addSnap()s the other, removes the copy and toasts with Show (History tab 'hist'). Background check every 10 s: syncs when visible, idle ≥ 4 s since a key, and last sync older than max(30 s, 8 × `S.sync.took`). Test: syncthing.mjs (~60 s). `__blot.db` is exposed for tests.
+- Device notes: every run() job that wrote or removed a file (`wrote`) ends by writing `_blot/devices/<deviceId>.json` (deviceId in localStorage `blot-device`). The background look (`checkSoon`) reads only the other notes (`readMarks`) and runs a full pass only when they differ from `st.marks` (saved after each fullSync), structure is unsaved, or 10 min since `st.fullAt`. Background full passes show “Checking…” (`S.sync.checking`).
+- Text background marks (.cm-hl, .cm-noteref, .lens-repeat, .lens-mech) set `--band` and are drawn as a gradient band min(1.2em, line height) tall with box-decoration-break: clone, so tight line spacing never overlaps them. Editor ::selection is an opaque tint (accent mixed with --paper).
+- sync.js `shareAgain()`: the toast's Share it retries navigator.share and on refusal saves the zip with saveBlob and says so. Test: share.mjs.
+
+## 2026.11.28
+- Marks wait: edref.js `holdBack()` drops spell/lens/mech ranges in the sentence at the cursor until `prefs.markWait` seconds (default 1.5) after the last edit (`noteTyping()` from the editor's onChange), then reruns. editor.js lensField drops marks a change touches (except wiki/dialogue), like gramField.
+- Spelling suggestions: `.spell-bar.spell-fix` is its own row under `.fmt` (no longer inside the scrolling bar). CodeMirror tooltips use `tooltips({ parent: document.body, position: 'fixed' })`.
+- Focus mode: `FocusBar` renders `.focus-blot` (Blot logo) and the `.focus-bar` box only when `S.ui.focusBar`. Prefs `fmSide`, `fmLh`, `fmWidth` → CSS vars `--fm-side`, `--fm-lh`, `--fm-width` (applyPrefs), used only under `.app.focus`.
+- Test: fixes5.mjs. (linkpic.mjs needs /tmp/red.png: any small PNG.)
+
+## 2026.11.27
+- sync.js `run()` wraps every folder job in `stallGuard`: file reads and writes call `step()`; no step for 90 s (or `window.__stallMs` in tests) rejects with StallError, `fail()` explains, and `hung` stops a new job starting while the stuck one may still be writing. The badge shows `S.sync.done` files. Test: stall.mjs.
+
+## 2026.11.26
+- Read mode: src/reader.jsx (`S.ui.read`, `openReader`). One chapter at a time laid out as CSS columns the size of `.rd-page`; a page is a column, moved with translateX. Keys are caught on window (capture) while it is open. `prefs.readAt = { ch, f }` (fraction of the chapter), `readSize`, `readInk`.
+- Notes on a selection store their span: `%%{N}note%%` = the N characters before the note. `noteParts()` in util; `findMarks` gives `note` without the prefix plus `span`, `refFrom`, `refTo`. `setNote` keeps the prefix. Editor `noteRefField` / `api.noteRef(from, to)` draws `.cm-noteref` while NotePop is open. Notes tab: `SceneNotes`.
+- `Guard` (app.jsx) is an error boundary around each area; window error/unhandledrejection show one toast per 20 s with Copy details.
+- Tidy: src/tidy.js (`tidyBlank`, `tidySpaces`, `runTidy` with addSnap + Undo toast); menu `tidyMenu` in app.jsx.
+- editorMenu moves the cursor with a plain dispatch (no scrollIntoView). MenuHost and NotePop flip above the pointer when there is no room below.
+- `.fmt` centres its buttons with auto margins on the first child and the spacer.
+
+## Scrivener 3 projects (what convert.js relies on)
+
+Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic's templates, ScrivQ, a 3.4 sample): each was imported and compared word by word with pandoc's reading of the same RTF files, then exported and imported again. `test/scriv.mjs` keeps a synthetic project with every structure below.
+
+- Layout: `Name.scriv/Name.scrivx` (XML, `Version="2.0"`), `Files/version.txt` (`23`), `Files/styles.xml`, `Files/Data/<UUID>/` holding `content.rtf`, `notes.rtf`, `synopsis.txt`, `content.comments`, `content.styles`. Snapshots: `Snapshots/<UUID>.snapshots/index.xml` plus `<date>.rtf`, named like `2024-11-25-20-54-07-0300.rtf` for the date `2024-11-25 20:54:07 -0300`. Scrivener 2 used `Files/Docs/<ID>.rtf`, `<ID>_synopsis.txt`, `<ID>_notes.rtf`.
+- Pick `Name.scriv/Name.scrivx`: some projects carry a stale older `.scrivx` inside `Files/`, and Mac zips add `__MACOSX/` and `._name` files.
+- RTF is Cocoa's: paragraphs end with a backslash and newline, Unicode as `\uc0\uN ` (pandoc misreads the `\uN?` form, so the export writes Cocoa's), literal tab characters in `{\listtext\t1.\t}`, `\u8232` for a line break inside a paragraph, `\cbN` for a highlight, `\cfN` for coloured text.
+- Paragraph styles are text markers in the RTF: `<$Scr_Ps::N>` where N indexes the comma-separated style IDs in `content.styles`, whose names are in `Files/styles.xml`; `<$Scr_H::N>` gives a heading level; `<$Scr_Cs::N>` is a character style. A closing marker (`<!$Scr_Ps::N>`) usually sits at the start of the next paragraph. Markers inside an inline note belong to the note.
+- Inline footnotes and annotations are escaped text in the RTF: `\{\\Scrv_fn=…\\end_Scrv_fn\}` and `\{\\Scrv_annot \\color=\{\\R=…\\G=…\\B=…\} \\text=…\\end_Scrv_annot\}`. Linked comments and footnotes are `{\field{\*\fldinst{HYPERLINK "scrivcmt://ID"}}{\fldrslt words}}` with the text in `content.comments` (`<Comment ID Footnote="Yes" Color="r g b">` around RTF in CDATA). Links between documents use `scrivlnk://UUID`.
+- Pictures in the text: `{\*\shppict{\pict {\*\nisusfilename name.png}…}}` with a `\nonshppict` copy.
+- Binder metadata: `LabelID`, `StatusID`, `IncludeInCompile`, `CustomMetaData/MetaDataItem/{FieldID,Value}` (List fields store an option ID, defined in `CustomMetaDataSettings`), and `Keywords/KeywordID` as a child of the BinderItem (names in the project-level `Keywords`, nested).
+- The export writes these same structures, uses the Heading 1, Heading 2 and Block Quote style IDs from Scrivener's own templates, and keeps a wiki entry's kind, other names, part and details in its notes after a `Blot wiki:` line so they come back on import. Not verified in Scrivener itself: whether Scrivener 3 accepts the exported project without asking to update it. Everything was checked by reading it back with Blot and pandoc.

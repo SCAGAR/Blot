@@ -1,0 +1,44 @@
+// undo and redo in the outline
+import { open, check, failCount } from './lib.mjs';
+const { browser, page, errs } = await open();
+const ev = (fn, arg) => page.evaluate(fn, arg);
+const wait = ms => page.waitForTimeout(ms);
+const rowsNow = () => ev(() => __blot.S.p.rows.map(r => r.level + ':' + (r.link ? __blot.S.p.nodes[r.link].title + '=' : '') + r.text));
+await ev(() => { const { store } = __blot; store.addNode('manuscript', 'folder', { title: 'Chapter 2' }); });
+await page.click('.b-tools button[title="Outline"]'); await wait(200);
+const start = await rowsNow();
+await page.click('.orow.l2 >> nth=0 >> .otext');
+await page.keyboard.type('Mira reaches the gate');
+await page.keyboard.press('Enter');
+await page.keyboard.type('The wind');
+await page.keyboard.press('Tab');
+await wait(150);
+const typed = await rowsNow();
+check('setup', typed.length === 3 && typed[1] === '3:The wind', JSON.stringify(typed));
+await page.keyboard.press('Control+z'); await wait(150);
+check('undo reverses the indent', (await rowsNow())[1] === '2:The wind', JSON.stringify(await rowsNow()));
+await page.keyboard.press('Control+z'); await wait(150);
+check('undo removes the typing in that row', (await rowsNow())[1] === '2:', JSON.stringify(await rowsNow()));
+await page.keyboard.press('Control+z'); await wait(150);
+await page.keyboard.press('Control+z'); await wait(150);
+check('undo all the way back', JSON.stringify(await rowsNow()) === JSON.stringify(start), JSON.stringify(await rowsNow()));
+await page.keyboard.press('Control+Shift+z'); await wait(150);
+check('redo brings the next change back', (await rowsNow())[0] === '2:Chapter 1=Mira reaches the gate', JSON.stringify(await rowsNow()));
+// delete a chapter's row (sends the chapter to the Trash), then undo
+await page.click('.orow.l2 >> nth=1 >> button[title="More"]');
+await page.click('.menu button:has-text("Delete row")');
+await page.click('.modal button:has-text("Delete and move to Trash"), .dialog button:has-text("Delete and move to Trash")');
+await wait(200);
+check('deleting the row trashes the chapter', await ev(() => Object.values(__blot.S.p.nodes).find(n => n.title === 'Chapter 2').parent) === 'trash');
+await page.click('.dialog button[title="Undo (Ctrl+Z)"]'); await wait(250);
+check('undo brings the chapter and its row back', await ev(() => Object.values(__blot.S.p.nodes).find(n => n.title === 'Chapter 2').parent) === 'manuscript' && (await rowsNow()).some(r => r.startsWith('2:Chapter 2')), JSON.stringify(await rowsNow()));
+// start writing a planned chapter, then undo
+await page.click('.ol-foot button:has-text("Chapter")');
+await page.keyboard.type('The ambush'); await wait(150);
+await page.click('.orow.l2.planned .chip.add'); await wait(250);
+check('start writing made a chapter', await ev(() => Object.values(__blot.S.p.nodes).some(n => n.title === 'The ambush' && n.parent === 'manuscript')));
+await page.click('.dialog button[title="Undo (Ctrl+Z)"]'); await wait(250);
+check('undo puts the empty new chapter away and the plan back', await ev(() => Object.values(__blot.S.p.nodes).find(n => n.title === 'The ambush')?.parent) === 'trash' && (await rowsNow()).includes('2:The ambush'), JSON.stringify(await rowsNow()));
+console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'no page errors');
+console.log(failCount() || errs.length ? 'FAILED' : 'ALL PASSED');
+await browser.close();

@@ -1,0 +1,47 @@
+// 2026.11.25: web links and pictures in scenes, through the editor, compile and Scrivener
+import { open, check, failCount } from './lib.mjs';
+import { unzipSync, strFromU8 } from 'fflate';
+import fs from 'node:fs';
+const { browser, page, errs } = await open({ viewport: { width: 1300, height: 900 } });
+const ev = (fn, arg) => page.evaluate(fn, arg);
+const wait = ms => page.waitForTimeout(ms);
+const id = await ev(() => { const d = Object.values(__blot.S.p.nodes).find(n => n.type === 'doc' && __blot.store.rootOf(n.id) === 'manuscript'); __blot.store.select(d.id); __blot.store.setText(d.id, 'Read the guide today.\nSecond paragraph.', 'tool'); return d.id; });
+await wait(400);
+const text = () => ev(id => __blot.S.texts[id], id);
+await ev(() => { const v = __blot.ed.api.view; v.focus(); v.dispatch({ selection: { anchor: 9, head: 14 } }); });
+await page.click('.fmt button[title^="Link the selected"]'); await wait(200);
+await page.fill('.dialog.small input', 'example.com/guide_page_one'); await page.click('.dialog.small button[type=submit]'); await wait(300);
+check('Link turns the selected words into a link', (await text()).startsWith('Read the [guide](https://example.com/guide_page_one) today.'), await text());
+await ev(() => { const v = __blot.ed.api.view; v.dispatch({ selection: { anchor: v.state.doc.length } }); }); await wait(200);
+check('the link shows as underlined words, its address hidden', await page.locator('.cm-link:has-text("guide")').count() === 1 && !(await page.locator('.cm-content').innerText()).includes('https://'));
+check('the address does not count as words', await ev(id => __blot.S.p.nodes[id].wc, id) === 6, String(await ev(id => __blot.S.p.nodes[id].wc, id)));
+const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.fmt button[title="Put a picture here"]')]);
+await fc.setFiles('/tmp/red.png'); await wait(800);
+check('Picture puts the picture on its own line', /\nSecond paragraph\.\n!\[\]\(blot:[\w-]+\)/.test(await text()), JSON.stringify(await text()));
+await ev(() => { const v = __blot.ed.api.view; v.dispatch({ selection: { anchor: 0 } }); }); await wait(300);
+check('the picture shows in the text', await page.locator('.cm-pic img').count() === 1);
+const out = await ev(async id => {
+  const items = [{ title: 'One', scenes: [{ title: 'S', text: __blot.S.texts[id] }] }], o = { heading: 'none', sep: '* * *', keepMarks: false };
+  const html = __blot.io.toHtml(items, o, true);
+  const docx = Array.from(new Uint8Array(await __blot.io.toDocx(items, o, { title: 'T', author: '' }).arrayBuffer()));
+  const epub = Array.from(new Uint8Array(await __blot.io.toEpub(items, o, { title: 'T', author: '' }).arrayBuffer()));
+  return { html, md: __blot.io.toMarkdown(items, o), docx, epub };
+}, id);
+check('compiled web page: a real link and the picture', out.html.includes('<a href="https://example.com/guide_page_one">guide</a>') && /<img src="data:image\/png;base64,/.test(out.html), out.html.slice(0, 300));
+const dz = unzipSync(new Uint8Array(out.docx)), docXml = strFromU8(dz['word/document.xml']), rels = strFromU8(dz['word/_rels/document.xml.rels']);
+check('Word file: a hyperlink and an embedded picture', docXml.includes('<w:hyperlink r:id="rIdL') && rels.includes('example.com/guide_page_one') && Object.keys(dz).some(k => k.startsWith('word/media/')) && docXml.includes('<wp:inline'));
+const ez = unzipSync(new Uint8Array(out.epub)), opf = strFromU8(ez['OEBPS/content.opf']), c1 = strFromU8(ez['OEBPS/c1.xhtml']);
+check('e-book: the picture is a file in the book', Object.keys(ez).some(k => k.startsWith('OEBPS/img/')) && opf.includes('media-type="image/png"') && c1.includes('src="img/p1.png"'));
+check('Markdown: the link stays, the picture becomes a caption line', out.md.includes('[guide](https://example.com/guide_page_one)') && out.md.includes('*[Picture]*'), out.md);
+// Scrivener and back
+const bytes = await ev(async () => Array.from(new Uint8Array(await (await __blot.convert.toScriv(__blot.S.p)).arrayBuffer())));
+fs.writeFileSync('/tmp/linkpic.scriv.zip', new Uint8Array(bytes));
+await ev(async () => { await __blot.store.openProject(await __blot.store.createProject('Back', false)); }); await wait(500);
+await page.click('.row[data-nid="manuscript"] .r-title', { button: 'right' });
+const [fc2] = await Promise.all([page.waitForEvent('filechooser'), page.click('.menu button:has-text("Import files here")')]);
+await fc2.setFiles('/tmp/linkpic.scriv.zip'); await wait(1500);
+const back = await ev(() => { const S = __blot.S; const t = Object.values(S.texts).find(t => t.includes('Read the')); const m = t && /blot:([\w-]+)/.exec(t); return { t, pic: m ? (S.images['pic:' + m[1]] || {}).d?.slice(0, 22) : null }; });
+check('Scrivener and back: the link and the picture come through', back.t && back.t.includes('[guide](https://example.com/guide_page_one)') && back.pic === 'data:image/png;base64,', JSON.stringify(back));
+console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'no page errors');
+console.log(failCount() || errs.length ? 'FAILED' : 'ALL PASSED');
+await browser.close();

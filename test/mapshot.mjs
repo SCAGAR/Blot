@@ -1,0 +1,33 @@
+import { open } from './lib.mjs';
+const { browser, page } = await open({ viewport: { width: 1320, height: 826 }, ctx: { deviceScaleFactor: 1.5 } });
+await page.evaluate(() => {
+  const { store, S } = __blot; const p = S.p;
+  const ch1 = p.nodes.manuscript.children[0];
+  store.setMeta(ch1, { title: 'The Gate' });
+  store.setText(p.nodes[ch1].children[0], 'Aethur reached the Gate. Trim hummed. ' + 'word '.repeat(900), 'import');
+  const titles = ['First Spark', 'The Academy', 'Trial of Cores', 'Ashfall', 'The Warden', 'Breakthrough'];
+  const ids = [ch1];
+  titles.forEach((t, i) => { const c = store.addNode('manuscript', 'folder', { title: t }); ids.push(c); store.addNode(c, 'doc', { text: (i % 2 ? 'Trim and Aethur trained at the Academy. ' : 'The Warden watched Aethur. Kinetic Core flared. ') + 'word '.repeat(400 + i * 220) }); });
+  const parts = [['Act one: setup', ''], ['Act two: confrontation', ''], ['Act three: resolution', '']].map(([t]) => { p.outline.push({ id: 'p' + t.length, title: t, note: '', color: ['#3d7bd9', '#c98a2b', '#cf5a45'][p.outline.length] }); return p.outline[p.outline.length - 1].id; });
+  const beat = (part, text, links, done) => p.beats.push({ id: Math.random().toString(36).slice(2), part, text, links, done });
+  beat(parts[0], 'Aethur arrives at the Gate with nothing.', [ids[0]], true);
+  beat(parts[0], 'His kinetic core sparks for the first time.', [ids[1]], true);
+  beat(parts[0], 'He is admitted to the Academy on probation.', [ids[2]], false);
+  beat(parts[1], 'The trial of cores: he barely passes.', [ids[3]], false);
+  beat(parts[1], 'Ashfall: the city burns, Trim is lost.', [ids[4], ids[5]], false);
+  beat(parts[2], 'He faces the Warden.', [ids[5]], false);
+  beat(parts[2], 'Breakthrough to the next tier.', [], false);
+  for (const [n, k] of [['Aethur', 'Character'], ['Trim', 'Character'], ['Warden', 'Character'], ['Academy', 'Place'], ['Gate', 'Place'], ['Kinetic Core', 'Magic']]) { const id = Math.random().toString(36).slice(2); store.addNode('notes', 'doc', { id, title: n, meta: { kind: k } }); }
+  store.touch();
+});
+await page.click('.b-tools button[title="Outline"]');
+await page.click('.dialog .seg button:has-text("Map")');
+await page.waitForTimeout(500);
+await page.screenshot({ path: 'test/map-demo.png' });
+await page.click('.map-node.ch >> nth=4');
+await page.waitForTimeout(250);
+await page.screenshot({ path: 'test/map-demo-sel.png' });
+await page.click('.dialog .seg button:has-text("Board")');
+await page.waitForTimeout(300);
+await page.screenshot({ path: 'test/board-demo.png' });
+await browser.close();

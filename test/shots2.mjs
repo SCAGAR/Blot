@@ -1,0 +1,14 @@
+import { open } from './lib.mjs';
+const { browser, page } = await open({ viewport: { width: 1320, height: 826 }, ctx: { deviceScaleFactor: 1.5 } });
+const wait = ms => page.waitForTimeout(ms);
+await page.evaluate(() => { const { store, S } = __blot; const ch1 = S.p.nodes.manuscript.children[0]; store.setText(S.p.nodes[ch1].children[0], 'The gate was tall and old. Mira stood before it for a long time.\n\nShe raised her hand and touched the stone.', 'import'); store.addNode('manuscript', 'folder', { title: 'Chapter 2' }); S.ui.insp = false; store.emit(); });
+await page.click('.row:has-text("Chapter 1")');
+await page.click('.cards .card.add'); await wait(150);
+console.log('new card title:', await page.evaluate(() => { const p = __blot.S.p; const c = p.nodes[p.nodes.manuscript.children[0]].children; return p.nodes[c[c.length - 1]].title; }));
+await page.click('.row:has-text("Scene 1")');
+await page.click('.top .seg button[title="Markup beside the editor"]'); await wait(500);
+await page.screenshot({ path: 'test/split2.png' });
+await page.evaluate(() => { __blot.S.ui.binder = true; __blot.store.openDialog('outline'); });
+await page.click('.dialog .seg button:has-text("Threads")'); await wait(400);
+await page.screenshot({ path: 'test/threads2.png' });
+await browser.close();
