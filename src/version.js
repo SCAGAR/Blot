@@ -1,6 +1,11 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.27';
+export const VERSION = '2026.12.27b';
 export const NEWS = [
+  'Changes made on two devices before they synced are now put together. Before, one device’s copy of the binder, outline, plan page and scratchpad replaced the other’s whole, so a rename, a move or a note could vanish. If both changed the very same words, the newer wins and the other wording is added to your scratchpad. Every device needs this version for it to work both ways.',
+  'The outline, plan page and board are many times quicker to type in on a long book, and the wiki opens much faster.',
+  'Saving to the project folder is about three seconds quicker each time for many projects: Blot was waiting for files that were never there.',
+  'Fixed: Ctrl+Z on the plan page undid the outline behind it. It now undoes the plan page. Typing a row’s summary is now one undo step, not one per letter.',
+  'Fixed: a whiteboard stopped scrolling and zooming with the mouse wheel after a sync, and the last words typed on a card could be lost if you left at once. “Put chapters here” now keeps the order you ticked them in, as it says.',
   'Fixed: in the manuscript view or the right-hand side, typing could write over newer words (from your other device, or typed in another part of the screen). Every open copy of a scene now follows the others.',
   'Fixed: switching projects while the folder was still saving could stop with a “Folder problem”. The save now stops cleanly and finishes when you open that project again, and a backup made at that moment keeps all its scenes.',
   'Fixed: undoing a scene split after more typing no longer adds an empty line.',

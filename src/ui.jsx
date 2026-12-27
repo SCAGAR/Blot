@@ -290,3 +290,30 @@ export function LiveInput({ value = '', onCommit, multiline, onKeyDown, delay = 
     onBlur={() => { st.current.focused = false; commit(); }}
     onKeyDown={e => { if (!multiline && e.key === 'Enter') e.target.blur(); onKeyDown?.(e); }} />;
 }
+
+// ---------- text boxes that grow with their text ----------
+// Measuring a box makes the browser lay the page out again, so with hundreds of rows on screen, one at a time was very
+// slow. All the boxes of one redraw are measured together, and a box whose text, width and font did not change is left alone.
+let growing = null;
+const sized = new WeakMap();
+export function autosize(el) {
+  if (!el) return;
+  if (!growing) { growing = new Set(); queueMicrotask(autosizeNow); }
+  growing.add(el);
+}
+export function autosizeNow() {
+  const all = growing;
+  growing = null;
+  if (!all) return;
+  const todo = [];
+  for (const el of all) {
+    if (!el.isConnected) continue;
+    const w = el.clientWidth, sig = w + '|' + getComputedStyle(el).fontSize + '|' + (el.value || el.placeholder);
+    if (w && sized.get(el) === sig) continue;
+    todo.push(el);
+    if (w) sized.set(el, sig); else sized.delete(el);
+  }
+  for (const el of todo) el.style.height = 'auto';
+  const hs = todo.map(el => el.scrollHeight);
+  todo.forEach((el, i) => { el.style.height = hs[i] + 'px'; });
+}

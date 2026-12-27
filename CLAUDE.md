@@ -16,6 +16,7 @@ Blot is a personal Scrivener replacement: an offline-first writing PWA for long-
 - An external tool (Syncthing) syncs that folder between devices. Blot doesn't do cloud sync itself, by design.
 - Device notes in `_blot/devices/<deviceId>.json` let the background check skip a full read when nothing changed; full pass when notes change, structure is dirty, or 10 min passed.
 - `*.sync-conflict-*` files are merged automatically (newer kept, older saved as a snapshot).
+- `project.json` changed on two devices is merged change by change (`src/merge.js`), using the last common copy.
 - Every sync job runs under a stall guard (90 s with no progress → error, not endless "Saving…").
 
 ## Build, test, deploy

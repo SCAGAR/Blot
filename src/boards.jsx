@@ -1,8 +1,8 @@
 // Card stacks (index cards in named stacks) and grids (a whiteboard of cards and arrows).
 // Both live in the binder like notes. Their contents are saved in the project file.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { S, N, emit, touch, select, ask, toast, docsUnder } from './store.js';
-import { Icon, Btn, Seg, beginDrag, openMenu, LiveInput } from './ui.jsx';
+import { S, N, on, emit, touch, select, ask, toast, docsUnder } from './store.js';
+import { Icon, Btn, Seg, beginDrag, openMenu, LiveInput, autosize } from './ui.jsx';
 import { uid, saveBlob, safeName } from './util.js';
 import { PART_COLORS, linkLabel } from './story.js';
 import { openWikiPage } from './story.jsx';
@@ -42,7 +42,6 @@ function TargetPicker({ onPick, onClose }) {
     </div>
   );
 }
-function autosize(el) { if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } }
 
 // ---------- card stacks ----------
 export function newStacks() { return { layout: 'board', sections: [{ id: uid(), title: 'Ideas', color: '', cards: [] }, { id: uid(), title: 'Maybe', color: '', cards: [] }, { id: uid(), title: 'Using', color: '', cards: [] }] }; }
@@ -236,6 +235,8 @@ export function GridView({ id }) {
     const el = box.current;
     const wheel = e => {
       e.preventDefault();
+      // (the board's contents are replaced when a change arrives from another device, so always use the current ones)
+      const { cam, zoomAt, rerender, saveSoon } = live.current;
       if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, cam.z * Math.exp(-e.deltaY / 300));
       else { cam.x -= e.deltaX; cam.y -= e.deltaY; }
       rerender();
@@ -245,7 +246,12 @@ export function GridView({ id }) {
     return () => el.removeEventListener('wheel', wheel);
   }, [id]);
   const saveT = useRef(0);
-  const saveSoon = () => { clearTimeout(saveT.current); saveT.current = setTimeout(save, 600); };
+  const saveSoon = () => { clearTimeout(saveT.current); saveT.current = setTimeout(saveNow, 600); };
+  const saveNow = () => { if (!saveT.current) return; clearTimeout(saveT.current); saveT.current = 0; save(); };
+  const live = useRef();
+  live.current = { cam, zoomAt, rerender, saveSoon };
+  // words typed on a card in the last moment are saved when Blot goes to the background, or you leave the board
+  useEffect(() => { const off = on('hide', saveNow); return () => { off(); saveNow(); }; }, []);
 
   // a card: drag by its top strip, resize from the corner, draw an arrow from the dot
   const drag = (e, t, mode) => {

@@ -4,7 +4,7 @@
 // their wiki card. The Sort view lays the tied lines out under the arcs and chapters; drag a line to tie it elsewhere.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { S, N, emit, toast, touch, chaptersIn, chapterName, closeDialog, openDialog, select } from './store.js';
-import { Icon, Btn, Seg, beginDrag, openMenu, keepFocus } from './ui.jsx';
+import { Icon, Btn, Seg, beginDrag, openMenu, keepFocus, autosize, autosizeNow } from './ui.jsx';
 import { uid } from './util.js';
 import { newRow, acts, actColor, rowColor, rowFor, wikiEntries, roleColor, PLACE_COLOR, subtreeEnd, written } from './story.js';
 
@@ -122,7 +122,6 @@ function LinkPicker({ lines, q, onClose }) {
 }
 
 // ---------- the page ----------
-function autosize(el) { if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } }
 // the words a tag picked out, highlighted behind the text in the colour of what they are tied to
 function Mirror({ line }) {
   const marks = line.links.filter(l => l.q).map(l => ({ l, at: line.text.indexOf(l.q) })).filter(m => m.at >= 0).sort((a, b) => a.at - b.at);
@@ -165,6 +164,7 @@ function PageView({ picked, setPicked, onLink }) {
     const f = S.ui.focusLine, el = f && refs.current[f.id];
     if (!el) return;
     S.ui.focusLine = null;
+    autosizeNow();
     el.focus();
     const at = f.at === 'start' ? 0 : typeof f.at === 'number' ? f.at : el.value.length;
     el.setSelectionRange(at, at);

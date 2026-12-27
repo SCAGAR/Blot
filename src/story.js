@@ -52,8 +52,18 @@ export function castOf(docId) {
   return out;
 }
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Work shared by everything that happens in one go (one redraw asks these hundreds of times): kept until that is over.
+let shared = null;
+function once(key, make) {
+  if (!shared) { shared = new Map(); queueMicrotask(() => { shared = null; }); }
+  if (!shared.has(key)) shared.set(key, make());
+  return shared.get(key);
+}
+const forget = () => { shared = null; };
+structHooks.push(forget);
+for (const ev of ['text', 'text-external', 'project-loaded', 'adopted']) on(ev, forget);
 let rxCache = { sig: '', rx: null, map: null };
-function matcher() {
+const matcher = () => once('matcher', () => {
   const names = [];
   for (const e of wikiEntries()) for (const nm of [e.title, ...(e.aliases || [])]) if (nm && nm.trim().length > 1) names.push([nm.trim(), e.id]);
   const sig = names.map(x => x.join('=')).join('|');
@@ -66,7 +76,7 @@ function matcher() {
     };
   }
   return rxCache;
-}
+});
 const docCache = new Map();
 // mentions in one scene: [{ id, from, to }]
 export function mentionsIn(docId) {
@@ -86,21 +96,27 @@ export function entriesIn(docId) {
   return [...by.values()].filter(x => x.entry).sort((a, b) => b.n - a.n);
 }
 // where an entry appears: { total, chapters: [{ id, title, n, scenes: [{ id, title, n, from, to }] }] }
-export function appearances(entryId) {
-  const chapters = [];
-  let total = 0;
+export function appearances(entryId) { return appearIndex().get(entryId) || { total: 0, chapters: [] }; }
+// every entry at once, in one walk through the book
+const appearIndex = () => once('appear', () => {
+  const by = new Map();
   for (const d of docsUnder('manuscript')) {
-    const hits = mentionsIn(d).filter(h => h.id === entryId);
+    const hits = mentionsIn(d);
     if (!hits.length) continue;
-    total += hits.length;
-    const ch = chapterOf(d) || d;
-    let c = chapters[chapters.length - 1];
-    if (!c || c.id !== ch) chapters.push((c = { id: ch, title: N(ch).title, n: 0, scenes: [] }));
-    c.n += hits.length;
-    c.scenes.push({ id: d, title: N(d).title, n: hits.length, from: hits[0].from, to: hits[0].to });
+    const ch = chapterOf(d) || d, here = new Map();
+    for (const h of hits) { const x = here.get(h.id); if (x) x.n++; else here.set(h.id, { id: d, title: N(d).title, n: 1, from: h.from, to: h.to }); }
+    for (const [id, sc] of here) {
+      let o = by.get(id);
+      if (!o) by.set(id, (o = { total: 0, chapters: [] }));
+      o.total += sc.n;
+      let c = o.chapters[o.chapters.length - 1];
+      if (!c || c.id !== ch) o.chapters.push((c = { id: ch, title: N(ch).title, n: 0, scenes: [] }));
+      c.n += sc.n;
+      c.scenes.push(sc);
+    }
   }
-  return { total, chapters };
-}
+  return by;
+});
 export function createEntry(name, kind, aliases = []) {
   const kids = id => N(id).children.map(N);
   let wiki = kids('notes').find(n => n.type === 'folder' && n.title === 'Wiki');

@@ -282,6 +282,7 @@ export async function init() {
 }
 
 export async function openProject(id) {
+  if (S.p) fire('hide'); // boxes still waiting to save put their text in this project, not the next one
   if (S.p) { if (S.session?.type === 'edit') parkEdit(); else endSession(); flush(); fire('project-close', S.p.id); }
   let p = await db.get('projects', id);
   if (!p) return false;
@@ -439,6 +440,8 @@ export async function deleteProject(id) {
   await db.delByIndex('ink', 'pid', id);
   await db.del('kv', 'dir:' + id);
   await db.del('kv', 'img:' + id); // its wiki pictures
+  await db.del('kv', 'base:' + id);
+  await db.del('kv', 'base:' + id + ':common');
   S.projects = S.projects.filter(p => p.id !== id);
   if (!S.p) await openProject(S.projects[0]?.id || (await createProject('Untitled novel')));
   emit();

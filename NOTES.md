@@ -181,5 +181,16 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `openProject` loads texts and pictures into locals and swaps them in together with `S.p`, so `S.texts` never belongs to a different project than `S.p`.
 - Every editor (main, right-hand side, manuscript view) follows both `text` and `text-external`, so no open copy of a scene goes stale.
 - The service worker precaches with `cache: 'reload'` and reads only its own cache.
-- Known and not fixed: progress-only changes (`touch('light')`) also raise `structMod`, so a device that only read in Editing mode or typed in the scratchpad can win over a rename or reorder another device made before the two synced. Fixing it means merging `pass` and `scratch` separately from the tree.
+- (Two devices overwriting each other's binder changes: fixed in 2026.12.27b, below.)
 - `test/hero.mjs` and `test/shots2.mjs` (screenshot scripts) look for buttons that no longer exist.
+
+## 2026.12.27b: combining two devices' changes, and speed
+
+- `src/merge.js` does a three-way merge of the project file: lists by id, objects field by field, only real changes against the common base count, newer wins a true clash, and the losing wording of longer text goes to the scratchpad. Things without ids (statuses, labels, roles) are taken whole. It feeds `adopt()`, then the struct hooks run.
+- `project.json` carries `vv`, a count of saves per device. A file that covers this device's own `vv` builds on it; one that does not was written without it (Syncthing kept the other copy), so it is merged even if nothing is unsaved here. A file without `vv` (older Blot) is treated as building on ours.
+- The bases live in IndexedDB `kv`: `base:<pid>` (last read or written) and `base:<pid>:common` (last received). With no base and no `vv`, the old rule applies: the newer file wins.
+- `readMaybe()` is for folder files that may not exist. Retrying a missing one cost 1.75 s each, on every save.
+- `autosize()` in `ui.jsx` measures all the boxes of a redraw together. Never measure one box at a time in a list. `once()` in `story.js` keeps wiki lookups for the length of one redraw; any change clears it.
+- The outline's undo now covers `plan` too, and is cleared when another device's outline or plan comes in (`adopted`).
+- `openProject` fires `hide` first, so boxes waiting to save write to the project they belong to.
+- `test/fixes7.mjs` runs two browsers with a pretend Syncthing between them; use it for any change to syncing.

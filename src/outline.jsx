@@ -3,8 +3,8 @@
 // When "the manuscript follows the outline" is on, the binder's chapter order is the outline's order.
 import { Component } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { S, N, emit, ask, toast, closeDialog, openDialog, select, touch, addNode, wcOf, setMeta, duplicateNode, docsUnder, rootOf, chapterOf, chapterStatus, trashNode, chaptersIn, chapterName, isPartFolder, partsAbove, restoreNode, structHooks, imageOf } from './store.js';
-import { Icon, Btn, Seg, Dialog, Check, beginDrag, openMenu, keepFocus, LiveInput } from './ui.jsx';
+import { S, N, on, emit, ask, toast, closeDialog, openDialog, select, touch, addNode, wcOf, setMeta, duplicateNode, docsUnder, rootOf, chapterOf, chapterStatus, trashNode, chaptersIn, chapterName, isPartFolder, partsAbove, restoreNode, structHooks, imageOf } from './store.js';
+import { Icon, Btn, Seg, Dialog, Check, beginDrag, openMenu, keepFocus, LiveInput, autosize, autosizeNow } from './ui.jsx';
 import { fmtNum } from './util.js';
 import { PlanView, linesForRow, planLinesMenu } from './plan.jsx';
 import {
@@ -13,7 +13,6 @@ import {
 } from './story.js';
 
 const light = () => touch('light');
-function autosize(el) { if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } }
 const rowIndex = id => S.p.rows.findIndex(r => r.id === id);
 const linkedChapter = r => r.level === 2 && r.link && N(r.link) && N(r.link).parent === 'manuscript';
 const openNode = id => { closeDialog(); select(id); };
@@ -25,34 +24,37 @@ const placeholderOf = r => (r.level === 1 && r.tier === 'sub' ? 'Sub-arc' : PLAC
 // Every change to the outline is remembered (typing in one row counts as one change), whichever view made it.
 const hist = { pid: null, committed: null, undo: [], redo: [], restoring: false, lastText: null, lastAt: 0 };
 const UI_ONLY = new Set(['notesOpen', 'collapsed']);
-const freeze = rows => JSON.stringify(rows, (k, v) => (UI_ONLY.has(k) ? undefined : v));
-const shapeOf = rows => JSON.stringify(rows.map(r => [r.id, r.level, r.link, r.color]));
+const freeze = p => JSON.stringify({ rows: p.rows, plan: p.plan?.lines || [] }, (k, v) => (UI_ONLY.has(k) ? undefined : v));
+const shapeOf = s => JSON.stringify([s.rows.map(r => [r.id, r.level, r.link, r.color]), s.plan.map(l => [l.id, l.links])]);
 function trackRows() {
   const p = S.p;
   if (!p || !p.rows) return;
-  const cur = freeze(p.rows);
+  const cur = freeze(p), now = { rows: p.rows, plan: p.plan?.lines || [] };
   if (hist.pid !== p.id) { Object.assign(hist, { pid: p.id, committed: cur, undo: [], redo: [], lastText: null }); return; }
   if (cur === hist.committed) return;
   if (hist.restoring) { hist.committed = cur; return; }
   const prev = JSON.parse(hist.committed);
   let coalesce = false;
-  if (shapeOf(prev) === shapeOf(p.rows)) {
-    const changed = p.rows.filter((r, i) => r.text !== prev[i].text || (r.notes || '') !== (prev[i].notes || ''));
+  if (!prev.plan.length && now.plan.length) { prev.plan = [{ id: now.plan[0].id, text: '', links: [] }]; hist.committed = JSON.stringify(prev); } // the plan page's first blank line
+  if (shapeOf(prev) === shapeOf(now)) {
+    const changed = [...now.rows.filter((r, i) => ['text', 'notes', 'sum'].some(k => (r[k] || '') !== (prev.rows[i][k] || ''))), ...now.plan.filter((l, i) => l.text !== prev.plan[i].text)];
     const one = changed.length === 1 ? changed[0].id : null;
     coalesce = !!one && one === hist.lastText && Date.now() - hist.lastAt < 5000;
     hist.lastText = one;
   } else hist.lastText = null;
   hist.lastAt = Date.now();
   if (!coalesce) {
-    hist.undo.push({ rows: hist.committed, at: Date.now() });
+    hist.undo.push({ was: hist.committed, at: Date.now() });
     if (hist.undo.length > 80) hist.undo.shift();
     hist.redo = [];
   }
   hist.committed = cur;
 }
 structHooks.push(trackRows);
+// the outline or plan page came in from another device: undoing past that point would take its changes back out
+on('adopted', () => { if (hist.pid === S.p?.id && freeze(S.p) !== hist.committed) Object.assign(hist, { committed: freeze(S.p), undo: [], redo: [], lastText: null }); });
 function restoreRows(json, at) {
-  const p = S.p, before = p.rows, rows = JSON.parse(json);
+  const p = S.p, before = p.rows, { rows, plan } = JSON.parse(json);
   const was = new Map(before.map(r => [r.id, r]));
   for (const r of rows) { const o = was.get(r.id); if (o?.collapsed) r.collapsed = true; if (o?.notesOpen) r.notesOpen = true; }
   hist.restoring = true;
@@ -62,20 +64,21 @@ function restoreRows(json, at) {
     const keep = new Set(rows.map(r => r.link).filter(Boolean));
     for (const r of before) if (r.link && !keep.has(r.link) && N(r.link) && rootOf(r.link) === 'manuscript' && (N(r.link).created || 0) >= at - 2000 && !wcOf(r.link)) trashNode(r.link);
     p.rows = rows;
+    if (plan.length) p.plan = { ...p.plan, lines: plan };
     touch();
   } finally { hist.restoring = false; hist.lastText = null; }
 }
 export function undoOutline() {
   const e = hist.undo.pop();
   if (!e) return toast('Nothing to undo in the outline.');
-  hist.redo.push({ rows: hist.committed, at: Date.now() });
-  restoreRows(e.rows, e.at);
+  hist.redo.push({ was: hist.committed, at: Date.now() });
+  restoreRows(e.was, e.at);
 }
 export function redoOutline() {
   const e = hist.redo.pop();
   if (!e) return toast('Nothing to redo.');
-  hist.undo.push({ rows: hist.committed, at: Date.now() });
-  restoreRows(e.rows, e.at);
+  hist.undo.push({ was: hist.committed, at: Date.now() });
+  restoreRows(e.was, e.at);
 }
 
 // ---------- row operations, shared by the views and the keyboard ----------
@@ -180,11 +183,11 @@ export function putChapters(arc, ids) {
   touch();
 }
 function ChapterPicker({ arc, onClose }) {
-  const [on, setOn] = useState(() => new Set());
+  const [on, setOn] = useState(() => new Set()); // in the order they were ticked
   const chs = chaptersIn();
   const where = cid => { const pt = S.p.rows.find(r => r.id === chapterPartRow(cid)); return pt ? pt.text || 'Untitled arc' : ''; };
   const flip = id => { const s = new Set(on); s.has(id) ? s.delete(id) : s.add(id); setOn(s); };
-  const go = () => { putChapters(arc, chs.filter(c => on.has(c))); toast(`Put ${on.size} chapter${on.size === 1 ? '' : 's'} in “${arc.text || 'the arc'}”.`); onClose(); };
+  const go = () => { putChapters(arc, [...on]); toast(`Put ${on.size} chapter${on.size === 1 ? '' : 's'} in “${arc.text || 'the arc'}”.`); onClose(); };
   return (
     <div class="overlay top" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div class="dialog small link-pick" role="dialog" aria-label="Put chapters here">
@@ -436,6 +439,7 @@ function OutlineEditor() {
     const el = f && refs.current[f.id];
     if (!el) return;
     S.ui.focusRow = null;
+    autosizeNow();
     el.focus();
     const at = f.at === 'start' ? 0 : typeof f.at === 'number' ? f.at : el.value.length;
     el.setSelectionRange(at, at);
@@ -620,6 +624,7 @@ function Board() {
     const f = S.ui.focusRow, el = f && refs.current[f.id];
     if (!el) return;
     S.ui.focusRow = null;
+    autosizeNow();
     el.focus();
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });

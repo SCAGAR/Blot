@@ -3,7 +3,8 @@
 // disagree, the newer one wins and the other is kept in the scene's History.
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 import { db } from './db.js';
-import { S, N, on, emit, fire, toast, rootOf, docsUnder, normalizeTree, addSnap, addNode, setText, adoptProject, openProject, select, saveSoon, flush, takeImages } from './store.js';
+import { S, N, on, emit, fire, toast, rootOf, docsUnder, normalizeTree, addSnap, addNode, setText, adoptProject, openProject, select, saveSoon, flush, takeImages, structHooks } from './store.js';
+import { mergeProject, covers, joinCounts } from './merge.js';
 import { hash, parseFM, buildFM, safeName, dayKey, debounce, uid, saveBlob, countWords, softEnd, textToFile, fileToText } from './util.js';
 
 export const fsOK = typeof window !== 'undefined' && 'showDirectoryPicker' in window;
@@ -158,7 +159,14 @@ async function readAt(path, first, base = root) {
     return { file, text: async () => file.text() };
   });
 }
-async function readTextAt(path, first, base = root) {
+// A file that is only there sometimes (wiki pictures, removed sessions). "Not found" is only worth waiting over if the
+// file was there before (a sync app swapping it); otherwise every save would wait seconds for a file that never existed.
+async function readMaybe(path, st) {
+  const got = await gently(path, () => readTextAt(path, null, root, st.has?.[path] ? 4 : 1).catch(e => (e.name === 'NotFoundError' ? null : Promise.reject(e))));
+  if (got) (st.has ||= {})[path] = 1; else if (got === null && st.has) delete st.has[path];
+  return got;
+}
+async function readTextAt(path, first, base = root, tries = 4) {
   const [dir, name] = split(path);
   return retry(async i => {
     const fh = i === 0 && first ? first : await (await dirAt(dir, false, base)).getFileHandle(name);
@@ -167,7 +175,7 @@ async function readTextAt(path, first, base = root) {
     step();
     still(base);
     return { file, raw };
-  });
+  }, tries);
 }
 async function removeAt(path) {
   still(root);
@@ -223,6 +231,7 @@ function adopt(p, disk, st) {
   const row = S.projects.find(x => x.id === p.id);
   if (row) row.name = p.name;
   if (!p.nodes[S.sel]) S.sel = 'manuscript';
+  fire('adopted');
 }
 
 function folderFor(p, dirPath, index) {
@@ -251,9 +260,26 @@ async function fullSync() {
   let localWins = false;
   if (disk && disk.stamp !== st.stamp) {
     const localDirty = p.structMod > (st.structAt || 0);
-    if (!localDirty || (disk.savedAt || 0) >= p.structMod) { adopt(p, disk, st); pulled++; }
-    else localWins = true;
-  }
+    const builds = !disk.vv || !st.vv || covers(disk.vv, st.vv); // it already holds this device's last save
+    const older = !!disk.vv && !!st.vv && !builds && covers(st.vv, disk.vv); // nothing in it is new here
+    if (!localDirty && (builds || older)) { adopt(p, disk, st); pulled++; }
+    else if (older) localWins = true;
+    else {
+      // both sides changed: put the two together, change by change, starting from the last copy they had in common
+      const base = await baseFor(p, st, disk, builds);
+      still(root);
+      if (base || !builds) {
+        const merged = mergeProject(base, manifestOf(p, ''), disk, p.structMod > (disk.savedAt || 0));
+        adopt(p, merged, st);
+        p.structMod = Math.max(Date.now(), (st.structAt || 0) + 1); // the combined file is news to the other device
+        structHooks.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+        pulled++;
+      } else if ((disk.savedAt || 0) >= p.structMod) { adopt(p, disk, st); pulled++; }
+      else localWins = true;
+    }
+    if (!localWins) await keepBase(p, st, disk.stamp, disk.vv, mfr.raw, true);
+    st.vv = joinCounts(st.vv, disk.vv);
+  } else if (disk && st.baseAt !== disk.stamp) await keepBase(p, st, disk.stamp, disk.vv, mfr.raw, disk.device !== S.prefs.deviceId);
 
   // 2. read what is on disk
   const files = [], dirsOnDisk = [];
@@ -449,7 +475,7 @@ async function syncInk(p, st) {
 // wiki pictures: one file, written only when a picture changes; the newer picture wins per entry
 async function syncImages(p, st) {
   const local = { ...(S.images || {}) };
-  const got = await gently('_blot/images.json', () => readTextAt('_blot/images.json').catch(e => (e.name === 'NotFoundError' ? null : Promise.reject(e))));
+  const got = await readMaybe('_blot/images.json', st);
   let changed = false;
   if (got && got.file.lastModified !== st.imgMt) {
     let disk = {};
@@ -470,10 +496,32 @@ async function syncImages(p, st) {
   } else if (!st.imgHash) st.imgHash = h;
 }
 
+// The copies a later merge starts from: "last" is the project file as this device last wrote or read it, "common" as it
+// last came from another device. Kept beside the project on this device, not in the folder.
+const baseKey = p => 'base:' + p.id;
+async function keepBase(p, st, stamp, vv, raw, received) {
+  try {
+    const rec = { stamp, vv, raw };
+    await db.put('kv', rec, baseKey(p));
+    if (received) await db.put('kv', rec, baseKey(p) + ':common');
+    st.baseAt = stamp;
+  } catch (e) { console.warn('Could not keep a copy to merge from:', e); }
+}
+async function baseFor(p, st, disk, builds) {
+  try {
+    const rec = await db.get('kv', builds ? baseKey(p) : baseKey(p) + ':common');
+    if (!rec || (builds ? rec.stamp !== st.stamp : !rec.vv || !covers(disk.vv, rec.vv))) return null;
+    return JSON.parse(rec.raw);
+  } catch { return null; }
+}
 async function writeManifest(p, st) {
+  const me = S.prefs.deviceId;
+  st.vv = { ...(st.vv || {}), [me]: (st.vv?.[me] || 0) + 1 };
   st.stamp = Date.now().toString(36) + '-' + S.prefs.deviceId.slice(0, 4);
   st.structAt = p.structMod;
-  st.mfMt = (await writeAt('_blot/project.json', JSON.stringify(manifestOf(p, st.stamp)))).mt;
+  const raw = JSON.stringify({ ...manifestOf(p, st.stamp), vv: st.vv });
+  st.mfMt = (await writeAt('_blot/project.json', raw)).mt;
+  await keepBase(p, st, st.stamp, st.vv, raw, false);
 }
 // progress and scratchpad changes touch only the project file: no need to scan every scene
 async function lightPush() {
@@ -499,6 +547,7 @@ async function quickPush() {
     const cur = await fileAt(e.path);
     if (!cur || cur.lastModified !== e.mt) { full = true; continue; }
     const text = S.texts[id] ?? '', content = fileFor(n, text);
+    if (e.c === hash(content)) continue; // a full save got there first: nothing new to write
     const info = await writeAt(e.path, content);
     st.files[id] = { path: e.path, ...info, b: hash(text), c: hash(content) };
   }
@@ -649,8 +698,8 @@ if (typeof document !== 'undefined') {
 // Writing and editing sessions: _blot/sessions.json holds them all, and _blot/sessions-gone.json the ids of the ones
 // removed in Stats, so a removal on one device is not undone by the copy on another. An edited session carries a
 // newer "mod", and the newer copy of a session wins. (An older Blot reads sessions.json as before and ignores the other.)
-const readJson = async path => {
-  const r = await gently(path, () => readTextAt(path).catch(e => (e.name === 'NotFoundError' ? null : Promise.reject(e))));
+const readJson = async (path, st) => {
+  const r = await readMaybe(path, st);
   if (!r) return { raw: null, v: null };
   try { return { raw: r.raw, v: JSON.parse(r.raw) }; } catch { return { raw: r.raw, v: null }; }
 };
@@ -670,7 +719,7 @@ export function mergeSessions(local, disk, goneLocal, goneDisk) {
   return { sessions: out, gone: [...gone].slice(-3000), changed };
 }
 async function syncSessions(p) {
-  const ds = await readJson('_blot/sessions.json'), dg = await readJson('_blot/sessions-gone.json');
+  const st = p.local.sync, ds = await readJson('_blot/sessions.json', st), dg = await readJson('_blot/sessions-gone.json', st);
   const m = mergeSessions(p.sessions, ds.v, p.sessionsGone, dg.v);
   if (m.changed) { p.sessions = m.sessions; saveSoon(); emit(); }
   p.sessionsGone = m.gone;

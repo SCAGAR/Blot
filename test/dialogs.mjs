@@ -1,7 +1,8 @@
 import { open } from './lib.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire('/opt/npm-tools/node_modules/');
-const sharp = require('sharp');
+let sharp = null;
+try { sharp = require('sharp'); } catch { /* only used to join the screenshots */ }
 const { browser, page, errs } = await open({ viewport: { width: 1200, height: 800 } });
 const wait = ms => page.waitForTimeout(ms);
 await page.evaluate(() => {
@@ -24,8 +25,10 @@ await page.click('.d-head button[title="Close"]');
 await page.click('.proj'); await snap('projects');
 await page.click('.d-head button[title="Close"]');
 const W = 900, H = 600;
+if (sharp) {
 const imgs = await Promise.all(shots.map(f => sharp(f).resize(W, H).toBuffer()));
 await sharp({ create: { width: W * 2, height: H * 3, channels: 3, background: '#888' } })
   .composite(imgs.map((b, i) => ({ input: b, left: (i % 2) * W, top: Math.floor(i / 2) * H }))).png().toFile('test/dialogs.png');
+}
 console.log(errs.join('\n') || 'no errors');
 await browser.close();
