@@ -46,6 +46,11 @@ const SECTIONS = [
     ['p', 'In the wiki, In a scene, mark each wiki name as There or Mentioned only. The Cast tab in Outline shows chapters across and characters down; tall bars mean they are in many scenes of that chapter, dashed rings mean only mentioned.'],
     ['img', 'cast', 'The cast map.'],
   ]],
+  ['screen', 'Side panels, margins and notes', [
+    ['p', 'With a finger, swipe right across the page to open the binder and left to open the inspector; swipe the other way to put one away. Start a little in from the edge of the screen, which belongs to Android’s back swipe. It does nothing while text is selected or in focus mode, and Settings, Look turns it off.'],
+    ['p', 'Page, in the formatting bar, sets the page width, margins and spacing for normal writing on this device. Fill the screen uses all the room between the side panels, which is a good start on a tablet; then widen the margins until the lines are a comfortable length.'],
+    ['p', 'Tap a pencil mark to open its note in a floating box, in any view. Drag the box by its top. The colours highlight the words the note is about, and × takes the highlight off. Link to… ties the words to another scene, chapter or wiki page: tap the link to go there, and that page’s Notes tab lists what links to it. Delete note removes only the note. You can go on typing in the text while the box is open. To start from the text, select some words, open the text menu and choose “Link to another part of the book…”.'],
+  ]],
   ['split', 'Split view and floating windows', [
     ['p', 'Side by side shows two panes. Tap a pane to make it the active half, then tap anything in the binder: it opens in that half. The right-hand pane can also show the outline, a note or wiki page, or another version of a scene.'],
     ['p', 'With a scene, chapter or arc selected in the binder, press Space to open it in a floating window. Drag its title bar to move it and its bottom right corner to resize it, with a finger, the S Pen or a mouse. The split button at the top of a floating window moves it to the right-hand side of the screen, beside whatever you have open (index cards included). The back swipe or Esc closes it. The Project scratchpad row, just above Trash in the binder, is a project-wide notepad and floats or docks the same way.'],
@@ -53,9 +58,9 @@ const SECTIONS = [
     ['img', 'split', 'Two scenes side by side.'],
   ]],
   ['edit', 'Edit pass', [
-    ['p', 'Switching from Editing to Writing pauses the editing timer; switching back carries on with the same session, even after Blot closes. Tap the tick next to the timer to finish the session and see its summary. A session left paused from an earlier day is filed under that day.'],
+    ['p', 'Switching from Editing to Writing pauses the editing timer; switching back carries on with the same session, even after Blot closes. Tap the tick next to the timer to finish the session and see its summary. A session left paused from an earlier day is filed under that day. With a synced project folder, the session is shared: pause on the tablet, and the PC shows the time so far and lets you carry on or finish it there.'],
     ['p', 'In an edit pass, Done opens the binder so you choose where to go next, instead of jumping to the next scene. Focus mode is switched off while you are viewing markup so you can see your notes.'],
-    ['p', 'In focus mode, only a small blot sits at the top left. Tap it to show or hide the focus settings: Typewriter, text size, typeface, Theme (which switches between the themes you starred in Settings, Look), and sliders for Margins, Line spacing and Page width. Those three apply only to focus mode and only on the device you set them on, so a phone can use more of its screen. Reset puts them back.'],
+    ['p', 'In focus mode, only a small blot sits at the top left. Tap it to show or hide the focus settings: Typewriter, text size, typeface, Theme (which switches between the themes you starred in Settings, Look), and Margins, Line spacing and Page width. Use the slider, tap or hold − and +, or type the number. Those three apply only to focus mode and only on the device you set them on, so a phone can use more of its screen. Reset puts them back.'],
     ['p', 'Spelling, slips and Prose lens marks stay off the sentence you are typing in until you pause for a moment or move to another sentence. Settings, Writing, Wait before marking sets how long, or 0 to mark at once.'],
     ['p', 'Typewriter mode keeps your line in the middle and darkens only the top and bottom of the page. How dark is a slider in Settings, Writing.'],
   ]],

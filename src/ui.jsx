@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { S, subscribe, closeModal, dismissToast, emit, on } from './store.js';
 
 const ICONS = {
+  page: 'M3 4v16M21 4v16M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01', sidebar: 'M3 5h18v14H3zM9 5v14', panel: 'M3 5h18v14H3zM15 5v14', plus: 'M12 5v14M5 12h14',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   doc: 'M7 3h7l5 5v13H7zM14 3v5h5', right: 'M9 6l6 6-6 6', up: 'M6 15l6-6 6 6', left: 'M15 6l-6 6 6 6', down: 'M6 9l6 6 6-6',
@@ -275,6 +276,42 @@ export function Check({ label, checked, onChange, hint }) {
 // A text box that saves a moment after you stop typing, when you leave it, and when Blot goes to the background,
 // so nothing typed is lost if Android closes the app. While you are in it, changes from elsewhere never overwrite it.
 // Give it a key per item (key={id}) when the same box shows different items, so each item's text goes to that item.
+// A number you can change three ways: − and + , typing it in, or (with slider) dragging. Typing counts once you press
+// Enter or leave the box; anything outside the limits goes to the nearest one.
+export function Num({ label, value, onChange, min, max, step = 1, unit = '', digits = 0, slider, title, names }) {
+  const [typed, setTyped] = useState(null);
+  const now = useRef(value);
+  now.current = value;
+  const put = v => { v = Math.max(min, Math.min(max, +(+v).toFixed(Math.max(digits, 2)))); if (v !== now.current) { now.current = v; onChange(v); } };
+  const done = () => { if (typed !== null) { const v = parseFloat(typed.replace(',', '.')); if (!isNaN(v)) put(v); setTyped(null); } };
+  const nudge = d => put(Math.round((now.current + d * step) / step) * step);
+  // holding − or + keeps going
+  const hold = d => e => {
+    if (e.button > 0) return;
+    e.preventDefault(); // the text keeps its cursor and the on-screen keyboard stays as it is
+    nudge(d);
+    let t = setTimeout(function again() { nudge(d); t = setTimeout(again, 70); }, 450);
+    const up = () => { clearTimeout(t); for (const x of ['pointerup', 'pointercancel', 'blur']) window.removeEventListener(x, up); };
+    for (const x of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(x, up);
+  };
+  const key = d => e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nudge(d); } };
+  const [less, more] = names || [`Less ${label.toLowerCase()}`, `More ${label.toLowerCase()}`];
+  const shown = (+value).toFixed(digits);
+  return (
+    <div class="num-row" title={title}>
+      <div><span>{label}{unit && <small class="muted"> ({unit})</small>}</span>
+        <span class="num">
+          <button type="button" aria-label={less} title={less} disabled={value <= min} onPointerDown={hold(-1)} onMouseDown={e => e.preventDefault()} onKeyDown={key(-1)} onContextMenu={e => e.preventDefault()}>−</button>
+          <input type="text" inputMode="decimal" enterKeyHint="done" aria-label={`${label}: type a number`} value={typed ?? shown} onFocus={e => e.currentTarget.select()} onInput={e => setTyped(e.target.value)} onBlur={done}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); done(); e.currentTarget.select(); } else if (e.key === 'Escape' && typed !== null) { e.stopPropagation(); setTyped(null); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setTyped(null); nudge(e.key === 'ArrowUp' ? 1 : -1); } }} />
+          <button type="button" aria-label={more} title={more} disabled={value >= max} onPointerDown={hold(1)} onMouseDown={e => e.preventDefault()} onKeyDown={key(1)} onContextMenu={e => e.preventDefault()}>+</button>
+        </span>
+      </div>
+      {slider && <input type="range" min={min} max={max} step={step} value={value} aria-label={label} onInput={e => put(+e.target.value)} />}
+    </div>
+  );
+}
+
 export function LiveInput({ value = '', onCommit, multiline, onKeyDown, delay = 800, ...rest }) {
   const [v, setV] = useState(value);
   const st = useRef({ focused: false, v: value, value, onCommit, t: 0 });

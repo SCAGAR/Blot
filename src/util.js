@@ -186,7 +186,7 @@ export function inlineHtml(s, keep) {
   const kept = [], put = h => `\u0007${kept.push(h) - 1}\u0007`;
   s = s.replace(RX_PIC, (_, alt, id) => { const pic = picOf(id); return pic ? put(`<img src="${pic.d}" alt="${alt}"${pic.w ? ` width="${pic.w}" height="${pic.h}"` : ''} style="max-width:100%;height:auto"/>`) : ''; });
   s = s.replace(RX_LINK, (_, t, href) => put(`<a href="${href}">`) + t + put('</a>'));
-  s = s.replace(RX_NOTE, keep ? (_, t) => `<span class="r-note" title="${noteParts(t).text}">✎</span>` : '');
+  s = s.replace(RX_NOTE, keep ? (_, t) => `<span class="r-note" title="${noteParts(t).text}">${noteParts(t).links.length ? '↗' : '✎'}</span>` : '');
   s = s.replace(RX_HL, (_, c, t) => (keep ? `<mark${c ? ` class="hl-${c}"` : ''}>${t}</mark>` : t));
   s = s.replace(RX_TC, (_, h, t) => (keep ? `<span class="tc-${TC_KEY[h.toLowerCase()] || 'r'}">${t}</span>` : t));
   s = s.replace(RX_B, '<strong>$1</strong>').replace(RX_I1, '<em>$1</em>').replace(RX_I2, '<em>$1</em>');
@@ -202,8 +202,12 @@ export function stripMarks(s) {
   return unwiki(s).replace(RX_NOTE, '').replace(RX_TC_RAW, '$1').replace(RX_HL, '$2');
 }
 
-// A note made on selected words remembers how many characters before it it is about: %%{42}the note%%.
-export function noteParts(s) { const m = /^\{(\d+)\}/.exec(s || ''); return m ? { span: +m[1], text: s.slice(m[0].length) } : { span: 0, text: s || '' }; }
+// A note made on selected words remembers how many characters before it it is about: %%{42}the note%%. A note that
+// links to other parts of the book carries their ids after that: %%{42}{>id1,id2}the note%%.
+export function noteParts(s) {
+  const m = /^(?:\{(\d+)\})?(?:\{>([\w-]+(?:,[\w-]+)*)\})?/.exec(s || '');
+  return { span: +(m[1] || 0), links: m[2] ? m[2].split(',') : [], text: (s || '').slice(m[0].length) };
+}
 // highlights and notes in a text: ==highlight==%%note%% or a lone %%note%%. refFrom..refTo is what the note is about.
 export function findMarks(text) {
   const out = [];
@@ -214,13 +218,46 @@ export function findMarks(text) {
     if (m[2] !== undefined) {
       const tag = m[1] || '', hlTo = from + tag.length + m[2].length + 4;
       const np = m[3] !== undefined ? noteParts(m[3]) : null;
-      out.push({ from, to, hl: m[2], color: tag ? tag[1] : 'y', open: 2 + tag.length, note: np ? np.text : null, span: 0, hlTo, noteFrom: m[3] !== undefined ? hlTo : -1, refFrom: from + 2 + tag.length, refTo: hlTo - 2 });
+      out.push({ from, to, hl: m[2], color: tag ? tag[1] : 'y', open: 2 + tag.length, note: np ? np.text : null, links: np ? np.links : [], span: np ? np.span : 0, hlTo, noteFrom: m[3] !== undefined ? hlTo : -1, refFrom: np && np.span > hlTo - from ? Math.max(0, hlTo - np.span) : from + 2 + tag.length, refTo: hlTo - 2 });
     } else {
       const np = noteParts(m[4]);
-      out.push({ from, to, hl: null, color: null, open: 0, note: np.text, span: np.span, hlTo: from, noteFrom: from, refFrom: Math.max(0, from - np.span), refTo: from });
+      out.push({ from, to, hl: null, color: null, open: 0, note: np.text, links: np.links, span: np.span, hlTo: from, noteFrom: from, refFrom: Math.max(0, from - np.span), refTo: from });
     }
   }
   return out;
+}
+
+// ---------- changing one note ----------
+// Each of these gives the change to make to the text ({ from, to, insert }), so any editor, or a scene that is only
+// being read, can use them. pos is where the note itself starts.
+const noteAt = (text, pos) => findMarks(text).find(m => m.noteFrom === pos);
+const cleanNote = t => (t || '').replace(/%%/g, '%').replace(/\s*\n\s*/g, ' ').trim();
+const noteStr = (span, links, note) => `%%${span ? `{${span}}` : ''}${links.length ? `{>${links.join(',')}}` : ''}${note}%%`;
+// new words or links for a note; with neither, the note goes
+export function noteChange(text, pos, note, links) {
+  const m = noteAt(text, pos);
+  if (!m) return null;
+  note = cleanNote(note ?? m.note);
+  links = links || m.links;
+  const insert = note || links.length ? noteStr(m.span, links, note) : '';
+  return insert === text.slice(pos, m.to) ? null : { from: pos, to: m.to, insert };
+}
+// Highlight the words a note is about in a colour, change the colour, or (null) take the highlight off. Works for words
+// over several paragraphs too, where each paragraph gets its own highlight. Also gives the note's new place.
+export function noteColour(text, pos, colour) {
+  const m = noteAt(text, pos);
+  if (!m || m.refTo <= m.refFrom) return null;
+  // the words before the note, whole highlights included
+  let a = m.hl !== null ? Math.min(m.from, m.refFrom) : m.refFrom;
+  for (const x of findMarks(text)) if (x.hl !== null && x.from < a && x.hlTo > a) a = x.from;
+  let s = text.slice(a, pos), out = '', at = 0;
+  for (const x of findMarks(s)) if (x.hl !== null) { out += s.slice(at, x.from) + x.hl; at = x.hlTo; }
+  s = out + s.slice(at);
+  const tag = colour && colour !== 'y' ? `{${colour}}` : '';
+  if (colour) s = s.split(/(\n|%%[^\n]*?%%)/).map((p, i) => (i % 2 ? p : p.replace(/^(\s*(?:#{1,3} +|> ?)?)(.*?)(\s*\\?)$/, (_, x, w, y) => (w ? `${x}==${tag}${w}==${y}` : p)))).join('');
+  const one = colour && !/\n|%%/.test(s) && s.startsWith('==' + tag) && s.endsWith('==');
+  const insert = s + noteStr(one ? 0 : colour ? s.length : s.length, m.links, m.note);
+  return { from: a, to: m.to, insert, pos: a + s.length };
 }
 
 // ---------- saving files to the device ----------

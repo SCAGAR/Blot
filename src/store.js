@@ -60,7 +60,7 @@ export function dockPop() {
 
 // ---------- preferences (per device) ----------
 const DEFAULT_PREFS = {
-  theme: 'auto', font: 'serif', size: 19, lh: 1.75, gap: 0.85, width: 680,
+  theme: '', font: 'serif', size: 19, lh: 1.75, gap: 0.85, width: 680,
   typewriter: false, dim: false, smart: true, para: true, plain: false,
   ltUrl: 'https://api.languagetool.org/v2', ltLang: 'en-US', ltOk: false,
   lens: { filter: true, adverb: true, repeat: true, long: true, dialogue: false, mech: true },
@@ -68,23 +68,29 @@ const DEFAULT_PREFS = {
 };
 const savePrefsD = debounce(() => db.put('kv', S.prefs, 'prefs').catch(console.error), 300);
 export function setPref(k, v) { S.prefs[k] = v; applyPrefs(); savePrefsD(); emit(); }
-export function resolvedTheme() {
-  const t = S.prefs.theme;
-  return t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'ink' : 'paper') : t;
+// themes that were taken out, and the kept one closest to each. '' (a new device) and the old "Match device" become the
+// one that suits the device right now.
+const OLD_THEMES = { sakura: 'paper', forest: 'matcha', espresso: 'sepia', noir: 'synth', ember: 'eclipse', library: 'eclipse' };
+function tidyThemes(p) {
+  if (!p.theme || p.theme === 'auto') p.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'ink' : 'paper';
+  p.theme = OLD_THEMES[p.theme] || p.theme;
+  for (const k of ['themeFav', 'themeAway']) if (p[k]) p[k] = [...new Set(p[k].filter(t => t !== 'auto').map(t => OLD_THEMES[t] || t))];
+  if (p.themeAway) p.themeAway = p.themeAway.filter(t => t !== p.theme);
 }
 export function applyPrefs() {
-  const r = document.documentElement, p = S.prefs, th = resolvedTheme();
+  const r = document.documentElement, p = S.prefs, th = p.theme;
   r.dataset.theme = th;
   r.style.setProperty('--tw-shade', ((p.twShade ?? 55) / 100 * 0.8).toFixed(3));
   r.classList.toggle('caps', p.labels !== false);
   r.style.setProperty('--ed-size', p.size + 'px');
   r.style.setProperty('--ed-lh', p.lh);
   r.style.setProperty('--ed-gap', (p.gap ?? 0.85) + 'em');
-  r.style.setProperty('--ed-width', p.width + 'px');
+  r.style.setProperty('--ed-width', p.fill ? '6000px' : p.width + 'px');
+  r.style.setProperty('--ed-side', (p.side ?? 28) + 'px');
   // focus mode's own margins, line spacing and width (kept per device, so a phone can use more of its screen)
   r.style.setProperty('--fm-side', (p.fmSide ?? 28) + 'px');
   r.style.setProperty('--fm-lh', p.fmLh ?? p.lh);
-  r.style.setProperty('--fm-width', (p.fmWidth || p.width) + 'px');
+  r.style.setProperty('--fm-width', (p.fmFill ? 6000 : p.fmWidth || (p.fill ? 6000 : p.width)) + 'px');
   r.style.setProperty('--ed-font', p.font === 'serif' ? 'var(--serif)' : p.font === 'mono' ? 'var(--mono)' : 'var(--sans)');
   const cu = p.custom || { bg: '#1b1026', ink: '#f1e8ff', acc: '#ff5fa2' };
   for (const k of ['bg', 'ink', 'acc']) r.style.setProperty('--u-' + k, cu[k]);
@@ -267,8 +273,9 @@ export async function init() {
   S.prefs = { ...DEFAULT_PREFS, ...((await db.get('kv', 'prefs')) || {}) };
   S.prefs.lens = { ...DEFAULT_PREFS.lens, ...(S.prefs.lens || {}) };
   if (!S.prefs.deviceId) { S.prefs.deviceId = uid(); savePrefsD(); }
+  tidyThemes(S.prefs);
+  savePrefsD();
   applyPrefs();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyPrefs(); emit(); });
   mark('projects');
   const all = await db.all('projects');
   mark('open');
@@ -820,7 +827,81 @@ export function sessionActive() {
   const s = S.session;
   if (!s) return 0;
   const gap = Date.now() - s.last;
-  return s.active + (gap < IDLE && !s.paused ? gap : 0);
+  return Math.max(0, s.active + (gap < IDLE && !s.paused ? gap : 0) + othersSum(s, 'active'));
+}
+
+// ---------- one editing session on several devices ----------
+// Each device counts only its own part of an editing session and leaves it in the project folder (_blot/timers/, see
+// sync.js). The others add those parts to their own, so the timer and the stats show the whole session everywhere, and
+// a session paused on one device can be carried on, or finished, on another. A finished session keeps the parts it was
+// made of (by), one per device, so a part that arrives late replaces that device's older one and is never added twice.
+const othersSum = (s, k) => Object.values(s.others || {}).reduce((n, x) => n + (x[k] || 0), 0);
+const covered = s => { let n = 0; for (const [id, c] of Object.entries(s.cover || {})) { const t = S.texts[id]; if (t && c.b > c.a) n += countWords(t.slice(c.a, c.b)); } return n; };
+const partOf = s => ({ sid: s.id, start: s.start, at: s.last, active: s.active, added: s.added, cut: s.cut, covered: covered(s), scenes: Object.keys(s.scenes).length, notesAdded: s.notesAdded, notesDone: s.notesDone });
+const hasPart = s => s.active !== 0 || s.added + s.cut > 0;
+// the totals of a finished session, from its parts (in a fixed order, so every device writes the same file)
+export function sumParts(rec) {
+  const by = {}, sum = k => Object.values(rec.by).reduce((n, x) => n + (x[k] || 0), 0);
+  for (const d of Object.keys(rec.by).sort()) by[d] = rec.by[d];
+  const all = Object.values(by), added = sum('added'), cut = sum('cut');
+  return Object.assign(rec, { start: Math.min(...all.map(x => x.start)), end: Math.max(...all.map(x => x.at)), active: Math.max(0, sum('active')), added, cut, words: added - cut,
+    scenes: Math.max(...all.map(x => x.scenes || 0)), device: Object.keys(by)[0], covered: sum('covered'), notesAdded: sum('notesAdded'), notesDone: sum('notesDone'), by });
+}
+const editRec = (id, by) => sumParts({ id, type: 'edit', start: 0, end: 0, active: 0, added: 0, cut: 0, words: 0, scenes: 0, device: '', covered: 0, notesAdded: 0, notesDone: 0, by });
+const myEdit = () => (S.session?.type === 'edit' ? S.session : S.parked);
+// what this device leaves for the others: its own part of the session in progress, or nothing
+export function myShare() { const s = myEdit(); return s && hasPart(s) ? partOf(s) : null; }
+// what the other devices left: { deviceId: their part }
+export function takeShares(shares) {
+  const p = S.p, me = S.prefs.deviceId, today = dayKey(), gone = new Set(p.sessionsGone || []);
+  const before = JSON.stringify([myEdit()?.id, myEdit()?.others, p.sessions.length]);
+  let saved = false;
+  const recOf = (sid, dev) => p.sessions.find(r => r.type === 'edit' && (r.id === sid || r.by?.[dev]?.sid === sid));
+  // a part of a session that is already finished goes into it, unless you changed that session's time yourself
+  const add = (rec, dev, part) => { if (rec.by && !rec.mod && part.at > (rec.by[dev]?.at || 0)) { rec.by[dev] = part; sumParts(rec); saved = true; } };
+  let cur = myEdit();
+  if (cur) {
+    const rec = recOf(cur.id, me), out = gone.has(cur.id);
+    if (rec && hasPart(cur)) add(rec, me, partOf(cur));
+    if (rec || out) { // finished or thrown away on another device: this one starts again from zero
+      if (cur === S.parked) { S.parked = null; delete p.parked; cur = null; }
+      else { const paused = cur.paused; cur = startSession('edit'); cur.paused = paused; p.live = cur; }
+    }
+  }
+  const live = {};
+  for (const [dev, x] of Object.entries(shares)) {
+    if (!x || !x.sid || dev === me || gone.has(x.sid)) continue;
+    const rec = recOf(x.sid, dev);
+    if (rec) add(rec, dev, x);
+    else if (dayKey(x.at) === today || (cur && cur.id === x.sid)) live[dev] = x;
+    else { // left from an earlier day by a device that has not been opened since: it belongs in the stats of that day
+      const same = p.sessions.find(r => r.id === x.sid);
+      if (!same) { p.sessions.push(editRec(x.sid, { [dev]: x })); saved = true; }
+    }
+  }
+  const list = Object.values(live).sort((a, b) => a.start - b.start || (a.sid < b.sid ? -1 : 1)), first = list[0];
+  if (first && !cur) {
+    cur = { id: first.sid, type: 'edit', start: first.start, last: first.at, active: 0, added: 0, cut: 0, scenes: {}, cover: {}, notesAdded: 0, notesDone: 0, device: me, paused: true };
+    S.parked = p.parked = cur;
+  } else if (first && (first.start < cur.start || (first.start === cur.start && first.sid < cur.id))) { cur.id = first.sid; cur.start = first.start; } // started on both: one session from here on
+  if (cur) {
+    cur.others = live;
+    if (cur === S.parked) { if (!first && !hasPart(cur)) { S.parked = null; delete p.parked; } else if (first) cur.last = Math.max(cur.last, ...list.map(x => x.at)); }
+  }
+  if (saved) { p.sessions.sort((a, b) => a.start - b.start); p.mod = Date.now(); fire('sessions'); }
+  if (saved || before !== JSON.stringify([myEdit()?.id, myEdit()?.others, p.sessions.length])) { saveProj(); emit(); }
+}
+export const parkedTime = () => (S.parked ? Math.max(0, S.parked.active + othersSum(S.parked, 'active')) : 0);
+// set the whole session's time by hand
+export function trimSession(ms) { const s = S.session || S.parked; if (!s) return; s.active = ms - othersSum(s, 'active'); s.last = Date.now(); saveProj(); fire('timer'); emit(); }
+export function discardSession() {
+  const s = S.session || S.parked, p = S.p;
+  if (!s) return;
+  if (s.type === 'edit') p.sessionsGone = [...(p.sessionsGone || []), s.id]; // so the other devices drop their part too
+  if (s === S.parked) { S.parked = null; delete p.parked; } else { S.session = null; delete p.live; }
+  saveProj();
+  fire('sessions'); fire('timer');
+  emit();
 }
 export function endSession() {
   const s = S.session, p = S.p;
@@ -832,11 +913,12 @@ export function endSession() {
     words: s.added - s.cut, scenes: Object.keys(s.scenes).length, device: s.device,
   };
   if (s.type === 'edit') {
-    let cov = 0;
-    for (const [id, c] of Object.entries(s.cover)) { const t = S.texts[id]; if (t && c.b > c.a) cov += countWords(t.slice(c.a, c.b)); }
-    Object.assign(rec, { covered: cov, notesAdded: s.notesAdded, notesDone: s.notesDone });
+    const by = { ...(s.others || {}) };
+    if (hasPart(s) || !Object.keys(by).length) by[S.prefs.deviceId] = partOf(s);
+    Object.assign(rec, editRec(s.id, by));
+    fire('timer');
   }
-  const keep = s.type === 'write' ? s.added + s.cut > 0 : s.active > 20000 || s.added + s.cut > 0;
+  const keep = rec.type === 'write' ? s.added + s.cut > 0 : rec.active > 20000 || rec.added + rec.cut > 0;
   if (keep) { p.sessions.push(rec); p.mod = Date.now(); fire('sessions'); }
   saveProj();
   emit();
@@ -853,6 +935,7 @@ function parkEdit() {
   S.session = null;
   S.parked = s;
   if (S.p) { S.p.parked = s; delete S.p.live; saveProj(); }
+  fire('timer');
   return s;
 }
 // a session left paused since an earlier day is put in the stats for that day, and the next one starts fresh
@@ -880,13 +963,13 @@ export function finishEditing() {
   emit();
   return done;
 }
-export function discardParked() { S.parked = null; if (S.p) { delete S.p.parked; saveProj(); } emit(); }
 export function togglePause() {
   const s = S.session;
   if (!s) return;
   if (!s.paused) act(0);
   s.paused = !s.paused;
   s.last = Date.now();
+  fire('timer');
   emit();
 }
 export function setMode(mode) {
@@ -929,7 +1012,7 @@ export function dayStats() {
   S.p.sessions.forEach(add);
   const s = S.session;
   if (s) add({ ...s, words: s.added - s.cut, active: sessionActive() });
-  if (S.parked) add({ ...S.parked, words: S.parked.added - S.parked.cut, active: S.parked.active });
+  if (S.parked) add({ ...S.parked, active: parkedTime() });
   return map;
 }
 export function streak(map) {

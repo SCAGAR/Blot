@@ -63,13 +63,13 @@ check('focus mode shows only a small Blot button, not the settings box', await p
 await page.click('.focus-blot'); await wait(200);
 check('tapping the Blot shows the settings', await page.locator('.focus-bar').count() === 1);
 const pad0 = await ev(() => parseFloat(getComputedStyle(document.querySelector('.ed-host .cm-content')).paddingLeft));
-await page.locator('.fb-slider input').nth(0).fill('8'); await wait(200);
+await page.locator('.num-row input[type=range]').nth(0).fill('8'); await wait(200);
 const pad1 = await ev(() => parseFloat(getComputedStyle(document.querySelector('.ed-host .cm-content')).paddingLeft));
 check('the Margins slider changes the space beside the text', pad0 === 28 && pad1 === 8, pad0 + ' → ' + pad1);
-await page.locator('.fb-slider input').nth(1).fill('1.3'); await wait(200);
+await page.locator('.num-row input[type=range]').nth(1).fill('1.3'); await wait(200);
 const lh = await ev(() => { const c = getComputedStyle(document.querySelector('.ed-host .cm-scroller')); return parseFloat(c.lineHeight) / parseFloat(c.fontSize); });
 check('the Line spacing slider changes the gap between lines', Math.abs(lh - 1.3) < 0.02, lh);
-await page.locator('.fb-slider input').nth(2).fill('1200'); await wait(200);
+await page.locator('.num-row input[type=range]').nth(2).fill('1200'); await wait(200);
 check('the Page width slider lets the text get wider', await ev(() => document.querySelector('.ed-host .cm-content').getBoundingClientRect().width) > 1000);
 check('these are focus mode only: out of focus mode the usual spacing is back', await ev(() => { __blot.S.ui.focus = false; __blot.store.emit(); return new Promise(r => setTimeout(() => r(parseFloat(getComputedStyle(document.querySelector('.ed-host .cm-content')).paddingLeft)), 200)); }) === 28);
 await ev(() => { __blot.S.ui.focus = true; __blot.store.emit(); }); await wait(200);

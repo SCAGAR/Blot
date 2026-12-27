@@ -1,6 +1,6 @@
 // The live editor and the few actions other panels need to run against it.
-import { S, N, select, emit, setText, setPref, noteEvent, addNode, toast, rootOf, purgeNode, setMeta } from './store.js';
-import { findMarks, debounce } from './util.js';
+import { S, N, select, emit, setText, setPref, noteEvent, addNode, toast, rootOf, purgeNode, setMeta, docsUnder } from './store.js';
+import { findMarks, debounce, noteChange, noteColour } from './util.js';
 import { analyze } from './lens.js';
 import { mentionsIn, castOf } from './story.js';
 import { misspellings, spellReady, loadSpell, inDictionary } from './spell.js';
@@ -16,32 +16,125 @@ export function gotoDoc(id, from, to) {
   select(id);
 }
 
-// notes open from the main editor, or from the second scene or the manuscript view (api and docId say which)
-export function openNote(pos, isNew = false, api = ed.api, docId = ed.id) {
+// ---------- the note box ----------
+// Notes open from the main editor, or from the second scene or the manuscript view (api and docId say which). The box
+// floats: you can move it, scroll and go on typing in the text while it is open, so the note is followed as the text
+// around it changes (trackNote), and looked up again by its words if that place no longer holds it.
+
+// a scene that is only being read (the manuscript view), or has just been closed, seen as an editor
+export const sceneApi = id => ({
+  id, plain: true, text: () => S.texts[id] || '', focus() {}, hasFocus: () => false, coords: () => null,
+  replace: (a, b, ins) => { const t = S.texts[id] || ''; setText(id, t.slice(0, a) + ins + t.slice(b), 'tool'); },
+});
+const noteApi = n => { const a = n.api || ed.api; return a && !a.gone && (n.api ? a.id : ed.id) === n.id ? a : sceneApi(n.id); };
+// the open note as it stands in the text now
+export function noteMark(n = S.ui.note) {
+  if (!n || !N(n.id)) return null;
+  const a = noteApi(n), list = findMarks(a.text()).filter(m => m.note !== null), t = a.trackedNote?.();
+  const m = list.find(x => x.noteFrom === (t ?? n.pos) && (x.note === n.text || t != null))
+    || list.filter(x => x.note === n.text).sort((x, y) => Math.abs(x.noteFrom - n.pos) - Math.abs(y.noteFrom - n.pos))[0];
+  return m ? { ...m, api: a } : null;
+}
+// after the note itself was rewritten: where it is now, and the purple wash on its words
+function settle(n, pos) {
+  n.pos = pos;
+  const a = noteApi(n), m = findMarks(a.text()).find(x => x.noteFrom === pos);
+  a.trackNote?.(m ? pos : null);
+  a.noteRef?.(m?.refFrom, m?.refTo);
+  if (m) { n.text = m.note; n.links = m.links; if (m.note || m.links.length) n.isNew = false; }
+}
+function putNote(n, note, links) {
+  const m = noteMark(n);
+  if (!m) {
+    // deleted meanwhile, here or on another device: new words typed in the box are kept in the scratchpad
+    if ((note || '').trim() && note !== n.text) { S.p.scratch = [S.p.scratch, `Note from “${N(n.id)?.title || 'a removed scene'}”: ${note.trim()}`].filter(Boolean).join('\n\n'); touch('light'); toast('That note is no longer in the text, so what you typed was put in the project scratchpad.'); n.text = note; }
+    return;
+  }
+  const c = noteChange(m.api.text(), m.noteFrom, note, links);
+  if (c) m.api.replace(c.from, c.to, c.insert);
+  settle(n, m.noteFrom);
+}
+export function openNote(pos, isNew = false, api = ed.api, docId = ed.id, at = null) {
   if (!api) return;
+  const was = S.ui.note;
+  if (was) {
+    const len = api.text().length, before = was.id === docId && was.pos < pos;
+    closeNote(undefined, false);
+    if (before) pos += api.text().length - len; // the note just saved is longer or shorter now
+  }
   const m = findMarks(api.text()).find(x => x.noteFrom === pos);
   if (!m) return;
-  const c = api.coords(pos) || { left: innerWidth / 2, bottom: innerHeight / 3 };
+  const c = at || api.coords(pos) || { left: innerWidth / 2, bottom: innerHeight / 3 };
+  const focus = api.hasFocus?.();
   document.activeElement?.blur?.(); // typing goes to the note from here on, never into the scene
-  try { api.noteRef?.(m.refFrom, m.refTo); } catch {} // what the note is about, washed in purple while it is open
-  S.ui.note = { pos, text: m.note || '', isNew, x: c.left, y: c.bottom, api: api === ed.api ? null : api, id: docId };
+  // the cursor goes to the note, so coming back to the text never jumps to wherever the cursor was before
+  api.cursorTo?.(pos);
+  S.ui.note = { pos, text: m.note || '', draft: m.note || '', links: m.links, isNew, focus: focus || isNew, x: c.left, y: c.bottom, api: api === ed.api ? null : api, id: docId, sel: S.sel };
+  settle(S.ui.note, pos);
   emit();
 }
-export function newNote(api = ed.api, docId = ed.id) {
+export function newNote(api = ed.api, docId = ed.id, more) {
   if (!api) return;
+  if (S.ui.note) closeNote(undefined, false);
   const pos = api.addNote();
   if (pos < 0) return;
   noteEvent('add');
   openNote(pos, true, api, docId);
+  if (more && S.ui.note) { Object.assign(S.ui.note, more); emit(); }
 }
-export function closeNote(text) {
+// closing keeps what is typed in the box, unless other words are given
+export function closeNote(text, refocus = true) {
   const n = S.ui.note;
+  if (!n) return;
   S.ui.note = null;
-  const api = n?.api || ed.api;
-  try { api?.noteRef?.(null); } catch {}
-  if (n && api && (text !== undefined || n.isNew)) api.setNote(n.pos, text ?? '');
+  putNote(n, text ?? n.draft);
+  const a = noteApi(n);
+  a.trackNote?.(null);
+  a.noteRef?.(null);
   emit();
-  api?.focus();
+  if (refocus && n.focus) a.focus();
+}
+export function saveNote() { const n = S.ui.note; if (n && n.draft.trim() && n.draft !== n.text) { putNote(n, n.draft); emit(); } }
+export function linkNote(links) { const n = S.ui.note; if (n) { putNote(n, n.draft, links); emit(); } }
+export function colourNote(colour) {
+  const n = S.ui.note;
+  if (!n) return;
+  saveNote();
+  const m = noteMark(n), c = m && noteColour(m.api.text(), m.noteFrom, colour);
+  if (!c) return;
+  m.api.replace(c.from, c.to, c.insert);
+  settle(n, c.pos);
+  emit();
+}
+export function deleteNote() {
+  const n = S.ui.note, m = noteMark(n);
+  if (!n) return;
+  S.ui.note = null;
+  if (m) {
+    const gone = m.api.text().slice(m.noteFrom, m.to);
+    m.api.trackNote?.(null); m.api.noteRef?.(null);
+    m.api.replace(m.noteFrom, m.to, '');
+    noteEvent('done');
+    const after = m.api.text();
+    if (m.note || m.links.length) toast('Note deleted. The words it was about stay.', { ms: 10000, action: { label: 'Undo', fn: () => {
+      const a = noteApi(n);
+      if (a.text() === after) a.replace(m.noteFrom, m.noteFrom, gone);
+      else { S.p.scratch = [S.p.scratch, `Note from “${N(n.id)?.title || 'a removed scene'}”: ${m.note}`].filter(Boolean).join('\n\n'); touch('light'); toast('The scene has changed since, so the note was put in the project scratchpad.'); }
+    } } });
+  }
+  emit();
+  if (n.focus) noteApi(n).focus();
+}
+on('hide', () => saveNote());
+on('project-close', () => { S.ui.note = null; });
+// notes anywhere in the book that link to this scene, chapter or page
+export function notesLinkingTo(id) {
+  const out = [];
+  for (const d of [...docsUnder('manuscript'), ...docsUnder('notes')]) {
+    const t = S.texts[d] || '';
+    if (t.includes('{>')) for (const m of findMarks(t)) if (m.links?.includes(id)) out.push({ id: d, m });
+  }
+  return out;
 }
 // spelling and wiki underlines for the second scene and the manuscript view's editor
 export function markExtra(api, docId) {

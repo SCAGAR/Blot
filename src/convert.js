@@ -3,7 +3,7 @@
 // Out: a zipped .scriv project (experimental: built from the published layout, not tested against Scrivener here).
 import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
 import { S, N, addNode, touch, rootOf, toast, select, on, setText, addSnap, putPictures } from './store.js';
-import { parseFM, safeName, unwiki, fileToText, uid, picOf } from './util.js';
+import { parseFM, safeName, unwiki, fileToText, uid, picOf, noteParts } from './util.js';
 
 const TEXT_EXT = /\.(md|markdown|mdown|txt|text|rtf|docx|fountain)$/i;
 const latin1 = u8 => new TextDecoder('windows-1252').decode(u8);
@@ -996,14 +996,14 @@ const noteKind = t => { const m = /^\s*footnote:\s*/i.exec(t); return m ? { text
 // With no comments list (snapshots have no comments file), every note is inline.
 function anchorNotes(line, cm, inl) {
   if (cm) line = line.replace(/==(?:\{([rgbyp])\})?(?=\S)((?:(?!==).)+?)(?<=\S)==%%(.*?)%%/g, (all, c, t, note) => {
-    const k = noteKind(note);
+    const k = noteKind(noteParts(note).text);
     if (!k.text) return `==${c ? `{${c}}` : ''}${t}==`;
     const id = guid();
     cm.push({ id, ...k, color: c || 'y' });
     return `\u0001${t}\u0002${id}\u0003`;
   });
   return line.replace(/%%(.*?)%%/g, (_, note) => {
-    const k = noteKind(note.replace(/^\{\d+\}/, ''));
+    const k = noteKind(noteParts(note).text);
     if (!k.text) return '';
     inl.push(k);
     return `\u0005${inl.length - 1}\u0006`;

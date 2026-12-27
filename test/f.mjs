@@ -66,7 +66,7 @@ check('pop-out shows the scene text', (await page.textContent('.pop')).includes(
 await page.click('.pop button[title^="Close the floating"]');
 
 // themes
-for (const t of ['terminal', 'synth', 'forest', 'ember', 'custom', 'black']) { await ev(t => __blot.store.setPref('theme', t), t); await wait(60); }
+for (const t of ['terminal', 'synth', 'candle', 'chalk', 'custom', 'black']) { await ev(t => __blot.store.setPref('theme', t), t); await wait(60); }
 await ev(() => { __blot.store.setPref('theme', 'custom'); __blot.store.setPref('custom', { bg: '#102030', ink: '#e0f0ff', acc: '#ffaa00' }); });
 await wait(100);
 check('custom theme applies chosen colours', await ev(() => getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()) === '#102030' && await ev(() => getComputedStyle(document.querySelector('.main')).backgroundColor) === 'rgb(16, 32, 48)');

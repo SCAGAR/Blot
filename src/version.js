@@ -1,6 +1,12 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.27b';
+export const VERSION = '2026.12.27c';
 export const NEWS = [
+  'Notes open in a floating box. Tap a pencil mark, in focus mode, the normal view or the manuscript view: the page stays where it is, and you can drag the box by its top. In it you can change the note, highlight its words in any colour (or none), delete the note, and link the words to another scene, chapter or wiki page. Tap a link to go there; the other end lists what links to it in its Notes tab.',
+  'Editing time follows you between devices. A session you pause on one device shows its time on the others, where you can carry on with it or finish it. Each device needs this version.',
+  'Swipe to open the side panels: right across the page for the binder, left for the inspector, and the other way to put one away. Settings, Look can turn it off.',
+  'The new Page button in the formatting bar sets the margins, page width and spacing for normal writing. “Fill the screen” uses all the room between the side panels, which suits a tablet. It is kept per device.',
+  'Margins, line spacing, page width and text size, there and in focus mode, now have − and + buttons (hold to keep going), and you can type the number in.',
+  'Themes: Match device, Sakura, Neon rain, Espresso and Forest are gone, and so is the “New” tag. Paper and Ink, the two Match device switched between, are there to pick. Of Old library, Ember and Eclipse, Eclipse stays. Parchment lost its dark blotches. New for late nights on an OLED screen: Candlelight, Darkroom and Driftwood. New for fun: Comic book, Desktop ’95 and Chalkboard. If you used a theme that went, you now have the closest one.',
   'Changes made on two devices before they synced are now put together. Before, one device’s copy of the binder, outline, plan page and scratchpad replaced the other’s whole, so a rename, a move or a note could vanish. If both changed the very same words, the newer wins and the other wording is added to your scratchpad. Every device needs this version for it to work both ways.',
   'The outline, plan page and board are many times quicker to type in on a long book, and the wiki opens much faster.',
   'Saving to the project folder is about three seconds quicker each time for many projects: Blot was waiting for files that were never there.',

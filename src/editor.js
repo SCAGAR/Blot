@@ -27,16 +27,16 @@ class PicWidget extends WidgetType {
 }
 
 class NoteWidget extends WidgetType {
-  constructor(text, color) { super(); this.text = text; this.color = color || ''; }
-  eq(o) { return o.text === this.text && o.color === this.color; }
+  constructor(text, color, linked) { super(); this.text = text; this.color = color || ''; this.linked = !!linked; }
+  eq(o) { return o.text === this.text && o.color === this.color && o.linked === this.linked; }
   toDOM() {
     const s = document.createElement('span');
-    s.className = 'cm-note' + (this.text ? '' : ' empty') + (this.color ? ' c-' + this.color : '');
+    s.className = 'cm-note' + (this.text || this.linked ? '' : ' empty') + (this.color ? ' c-' + this.color : '');
     s.title = this.text;
     s.setAttribute('role', 'button');
     s.setAttribute('aria-label', 'Note: ' + this.text);
     const tag = /#([\w-]+)/.exec(this.text);
-    s.textContent = tag ? tag[1] : '✎';
+    s.textContent = tag ? tag[1] : this.linked ? '↗' : '✎';
     return s;
   }
   ignoreEvent() { return false; }
@@ -54,7 +54,7 @@ function scanInline(t, base, active, out, atoms) {
     if (m[1] !== undefined) {
       // the note's marker takes the colour of the highlight it belongs to
       const hm = /==(?:\{([rgbyp])\})?(?=\S)[^=\n]*?(?<=\S)==$/.exec(t.slice(0, m.index));
-      const d = Decoration.replace({ widget: new NoteWidget(noteParts(m[1]).text, hm ? hm[1] || 'y' : '') }).range(s, e);
+      const d = Decoration.replace({ widget: new NoteWidget(noteParts(m[1]).text, hm ? hm[1] || 'y' : '', noteParts(m[1]).links.length) }).range(s, e);
       out.push(d);
       atoms.push(d);
       continue;
@@ -306,13 +306,6 @@ export function addNote(view) {
   return last;
 }
 
-const cleanNote = t => t.replace(/%%/g, '%').replace(/\s*\n\s*/g, ' ').trim();
-export function setNote(view, pos, text) {
-  const m = findMarks(view.state.doc.toString()).find(x => x.noteFrom === pos);
-  if (!m) return;
-  text = cleanNote(text);
-  view.dispatch({ changes: { from: m.noteFrom, to: m.to, insert: text ? `%%${m.span ? `{${m.span}}` : ''}${text}%%` : '' } });
-}
 export function resolveMark(view, from) {
   const m = findMarks(view.state.doc.toString()).find(x => x.from === from);
   if (!m) return;
@@ -516,6 +509,7 @@ export function makeEditor(parent, cb, prefs) {
     ]),
     EditorView.updateListener.of(u => {
       const ext = u.transactions.some(t => t.annotation(external));
+      if (u.docChanged && notePos != null) notePos = u.changes.mapPos(notePos, 1);
       if (u.docChanged && !ext) cb.onChange(u.state.doc.toString());
       if (u.selectionSet || u.docChanged) {
         cb.onCursor?.(u.state.selection.main, u.docChanged && !ext);
@@ -545,7 +539,7 @@ export function makeEditor(parent, cb, prefs) {
       },
     }),
   ];
-  let hoverT = null, lastPtr = '';
+  let hoverT = null, lastPtr = '', notePos = null; // notePos: the open note, followed while the text around it changes
   const mk = text => EditorState.create({ doc: text, extensions });
   const view = new EditorView({ state: mk(''), parent });
   const cache = new Map();
@@ -556,6 +550,7 @@ export function makeEditor(parent, cb, prefs) {
     open(id, text) {
       if (cur) { cache.delete(cur); cache.set(cur, view.state); if (cache.size > 24) cache.delete(cache.keys().next().value); }
       cur = id;
+      notePos = null;
       const st = cache.get(id);
       view.setState(st && st.doc.toString() === text ? st : mk(text));
       view.scrollDOM.scrollTop = 0;
@@ -563,9 +558,13 @@ export function makeEditor(parent, cb, prefs) {
       if (head > 0) view.dispatch({ effects: EditorView.scrollIntoView(head, { y: 'center' }) });
     },
     setText(text) {
-      const head = Math.min(view.state.selection.main.head, text.length);
+      // only the part that differs is replaced, so the cursor, the scroll position and an open note stay where they are
+      const old = view.state.doc.toString();
+      let a = 0, b = old.length, c = text.length;
+      while (a < b && a < c && old[a] === text[a]) a++;
+      while (b > a && c > a && old[b - 1] === text[c - 1]) { b--; c--; }
       view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: head },
+        changes: { from: a, to: b, insert: text.slice(a, c) },
         annotations: [external.of(true), Transaction.addToHistory.of(false)],
       });
     },
@@ -579,7 +578,6 @@ export function makeEditor(parent, cb, prefs) {
     highlight: c => setHighlight(view, c),
     textColor: c => setTextColor(view, c),
     addNote: () => addNote(view),
-    setNote: (pos, t) => setNote(view, pos, t),
     resolve: from => resolveMark(view, from),
     undo: () => undo(view),
     redo: () => redo(view),
@@ -592,6 +590,9 @@ export function makeEditor(parent, cb, prefs) {
     },
     coords: pos => view.coordsAtPos(Math.min(pos, view.state.doc.length)),
     replace(from, to, insert) { view.dispatch({ changes: { from, to, insert } }); },
+    trackNote: pos => { notePos = pos; },
+    trackedNote: () => notePos,
+    cursorTo: pos => view.dispatch({ selection: { anchor: Math.min(pos, view.state.doc.length) } }),
     noteRef(from, to) {
       const len = view.state.doc.length;
       view.dispatch({ effects: setNoteRefFx.of(from != null && to > from && to <= len ? { from, to } : null) });
@@ -615,7 +616,7 @@ export function makeEditor(parent, cb, prefs) {
     setInk: data => view.dispatch({ effects: setInkFx.of(data) }),
     // after a change of typeface or size: measure every line again (what CodeMirror does once web fonts load)
     relayout() { view.viewState.mustMeasureContent = 'refresh'; view.requestMeasure(); },
-    destroy: () => view.destroy(),
+    destroy: () => { api.gone = true; view.destroy(); },
   };
   return api;
 }
@@ -639,8 +640,9 @@ export function makePlain(parent, cb) {
     return true;
   };
   const edit = (from, to, ins) => { ta.setRangeText(ins, from, to, 'end'); cb.onChange(ta.value); };
+  let gone = false;
   return {
-    view: null, plain: true,
+    view: null, plain: true, get gone() { return gone; },
     setInk() {}, relayout() {},
     open(id, text) { ta.value = text; ta.scrollTop = 0; },
     setText(text) { const p = ta.selectionStart; ta.value = text; ta.setSelectionRange(p, p); },
@@ -656,10 +658,6 @@ export function makePlain(parent, cb) {
       edit(end, end, `%%{${end - a}}%%`);
       return end;
     },
-    setNote(pos, t) {
-      const m = findMarks(ta.value).find(x => x.noteFrom === pos);
-      if (m) edit(m.noteFrom, m.to, cleanNote(t) ? `%%${m.span ? `{${m.span}}` : ''}${cleanNote(t)}%%` : '');
-    },
     resolve(from) { const m = findMarks(ta.value).find(x => x.from === from); if (m) edit(m.from, m.to, m.hl ?? ''); },
     undo: () => document.execCommand('undo'), redo: () => document.execCommand('redo'),
     find() {},
@@ -667,6 +665,6 @@ export function makePlain(parent, cb) {
     coords: () => { const r = ta.getBoundingClientRect(); return { left: r.left + 40, right: r.left + 40, top: r.top + 60, bottom: r.top + 80 }; },
     replace: edit,
     setLens() {}, setGrammar() {}, grammar: () => [], noteRef() {},
-    destroy: () => ta.remove(),
+    destroy: () => { gone = true; ta.remove(); },
   };
 }

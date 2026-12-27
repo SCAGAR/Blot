@@ -194,3 +194,13 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - The outline's undo now covers `plan` too, and is cleared when another device's outline or plan comes in (`adopted`).
 - `openProject` fires `hide` first, so boxes waiting to save write to the project they belong to.
 - `test/fixes7.mjs` runs two browsers with a pretend Syncthing between them; use it for any change to syncing.
+
+## 2026.12.27c: note box, shared editing time, swipes, page layout, themes
+
+- Notes can carry links: `%%{N}{>id1,id2}text%%` (`noteParts` returns `links`). Older versions show the `{>…}` as text but keep it. `noteChange`/`noteColour` in `util.js` return a change to apply, so every editor and `sceneApi` (a scene with no editor open, used by the manuscript view) share them. A highlighted note may keep `{N}` when it is about more than that highlight (several paragraphs).
+- The note box is not modal. The editor follows the open note's position through edits (`trackNote`), and `noteMark` finds it again by its words otherwise. Its text lives in `S.ui.note.draft`; closing, blur, `hide` and leaving the scene all save it. With a finger or pen it does not take focus, so the on-screen keyboard stays away. Opening a note moves the cursor to it, so returning focus cannot scroll to an old cursor place.
+- `setText` in `editor.js` replaces only the part that differs.
+- Editing sessions are shared: each device writes only its own part to `_blot/timers/<deviceId>.json`, leaving no device note, and `takeShares` in `store.js` puts them together. Finished sessions keep `by` (parts per device, newest `at` wins); `mod` (time set by hand) switches that off. Never add totals from two devices: add parts.
+- Swipes: `swipePanels` in `app.jsx`. `touch-action: pan-y pinch-zoom` on the page is what stops the browser's own swipe-to-go-back; `overscroll-behavior` did not. A new sideways-scrolling place inside one of the listed scrollers needs its own `overflow-x`.
+- `Num` in `ui.jsx` is the − number + control. Prefs: `side`, `fill`, `width` (normal view), `fmSide`, `fmFill`, `fmWidth` (focus mode), `swipe`.
+- Removed themes are mapped in `OLD_THEMES` (`store.js`). Night themes stay under 0.4 relative luminance with at least 4.5:1 contrast; `test/fixes8.mjs` checks it.

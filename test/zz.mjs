@@ -10,8 +10,8 @@ check('the first section shows a picture', await page.locator('.guide figure img
 await page.click('.guide .gh:has-text("Stats and releases")'); await wait(200);
 check('another section opens with its picture', await page.locator('.guide figure img').count() === 1);
 await page.click('.dialog .seg button:has-text("Look")'); await wait(200);
-await page.click('.theme.t-sakura'); await wait(200);
-check('a new theme applies', await page.evaluate(() => document.documentElement.dataset.theme) === 'sakura');
+await page.click('.theme.t-comic'); await wait(200);
+check('a new theme applies', await page.evaluate(() => document.documentElement.dataset.theme) === 'comic');
 await page.click('.theme.t-eink'); await wait(200);
 check('e-ink applies', await page.evaluate(() => document.documentElement.dataset.theme) === 'eink');
 await page.click('.dialog label:has-text("Names under buttons") input').catch(async () => { await page.click('text=Names under buttons'); }); await wait(200);

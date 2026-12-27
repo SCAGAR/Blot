@@ -140,7 +140,7 @@ await page.click('.theme-chip:has(.t-terminal) .th-more'); await wait(150);
 check('and a rarely used one moved into its own folder', await page.locator('.th-away .t-terminal').count() === 1 && (await page.locator('.th-away summary').innerText()).includes('Rarely used'));
 await page.click('.theme.t-cosmos >> nth=0'); await wait(150);
 check('a new theme applies', await ev(() => document.documentElement.dataset.theme) === 'cosmos');
-check('twelve new themes are offered', await page.locator('.th-new').count() >= 12);
+check('the themes are sorted into groups', (await page.locator('.th-group').allInnerTexts()).filter(t => /^(Light|Dark|Late night|For fun)/.test(t)).length === 4);
 await page.keyboard.press('Escape'); await wait(150);
 
 // ---------- 7: map zoom ----------

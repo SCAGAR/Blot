@@ -3,15 +3,15 @@ import { Component } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { VERSION } from './version.js';
 import {
-  S, N, emit, on, toast, ask, openDialog, closeDialog, closeModal, setPref, resolvedTheme,
+  S, N, emit, on, toast, ask, openDialog, closeDialog, closeModal, setPref,
   togglePause, addNear, addNode, moveNode, trashNode, restoreNode, purgeNode, emptyTrash, duplicateNode, setMeta, toggleOpen, select,
-  setText, rootOf, docsUnder, wcOf, chapterOf, chapterName, isChapter, hasParts, pathTitles, isRoot, isInside, setMode, sessionActive, dayStats, finishEditing, parkedSession, dockPop, addPicture, rememberPlaces, movedToast, undoMove,
+  setText, rootOf, docsUnder, wcOf, chapterOf, chapterName, isChapter, hasParts, pathTitles, isRoot, isInside, setMode, sessionActive, dayStats, finishEditing, parkedSession, parkedTime, dockPop, addPicture, rememberPlaces, movedToast, undoMove,
   passTouch, passDone, passProgress, sceneProgress, listSnaps, addSnap, restoreSnap, touch,
 } from './store.js';
 import { makeEditor, makePlain } from './editor.js';
-import { ed, gotoDoc, openNote, newNote, closeNote, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
+import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
 import { suggest, addWords } from './spell.js';
-import { Icon, Blot, Btn, Seg, Dialog, ModalHost, Toasts, MenuHost, openMenu, beginDrag, isDragging, touchLike, pointerKind, keepFocus, useStore, Field, Check, LiveInput } from './ui.jsx';
+import { Icon, Blot, Btn, Seg, Dialog, ModalHost, Toasts, MenuHost, openMenu, beginDrag, isDragging, touchLike, pointerKind, keepFocus, useStore, Field, Check, LiveInput, Num } from './ui.jsx';
 import { fmtNum, fmtClock, fmtDur, fmtTime, dayKey, findMarks, countWords, inlinePlain, inlineHtml, stripMarks, mdBlocks, hash, debounce } from './util.js';
 import { Corkboard, TrashView, StatsDialog, ReleaseDialog, CompileDialog, SettingsDialog, ProjectsDialog, copyChapterRR, THEMES } from './panels.jsx';
 import { MarkupView, useInk, align, pathOf } from './ink.jsx';
@@ -404,6 +404,7 @@ function editorMenu(e, api, docId, main, fromButton) {
       { label: 'Normal text colour', icon: 'tcolor', fn: back(() => api.textColor('none')) },
       '-',
       { label: 'Add a note', icon: 'note', fn: () => newNote(api, docId) },
+      { label: 'Link to another part of the book…', icon: 'arrow', fn: () => newNote(api, docId, { pick: true }) },
       { label: 'Add to the story wiki', icon: 'book', fn: ev => addSelectionToWiki(ev, api) },
     );
     if (text.length < 80 && !/\n/.test(text)) items.push({ label: `Find “${text.length > 24 ? text.slice(0, 24) + '…' : text}” in every scene`, icon: 'search', fn: () => { S.ui.paletteQ = text; S.ui.palette = true; emit(); } });
@@ -483,7 +484,7 @@ function EditorPane({ id, hidden }) {
           <Btn keep icon="tcolor" title="Text colour: select text, then pick red, yellow or green" cap="Colour" active={S.ui.fmtMenu === 'tc'} onClick={e => fmtMenu(e, 'tc')} />
         </span>
         <Btn keep icon="note" title="Add a note (Ctrl+M or Ctrl+N)" cap="Note" onClick={() => newNote()} />
-        <Btn keep icon="book" title="Add the selected name to the story wiki" cap="To wiki" onClick={e => addSelectionToWiki(e)} />
+        <Btn keep cls="fmt-mid" icon="book" title="Add the selected name to the story wiki" cap="To wiki" onClick={e => addSelectionToWiki(e)} />
         {!plain && <Btn keep cls="fmt-wide" icon="link" title="Link the selected words to a web page" cap="Link" onClick={() => addLink(ed.api)} />}
         {!plain && <Btn keep cls="fmt-wide" icon="image" title="Put a picture here" cap="Picture" onClick={() => addPictureHere(ed.api)} />}
         <Btn keep icon="brk" title="Scene break: start the next scene here (Ctrl+Shift+Enter)" cap="Next scene" onClick={() => splitScene()} />
@@ -492,6 +493,7 @@ function EditorPane({ id, hidden }) {
         <Btn keep icon="redo" title="Redo" onClick={a(x => x.redo())} />
         {!plain && <Btn icon="search" title="Find and replace (Ctrl+F)" onClick={a(x => x.find())} />}
         <Btn keep cls="fmt-wide" icon="sliders" title="Tidy: remove empty lines between paragraphs, fix double spaces" cap="Tidy" onClick={e => tidyMenu(e, id)} />
+        <Btn keep icon="page" title="Page: margins, width and spacing" cap="Page" active={!!S.ui.pageAt} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); S.ui.pageAt = S.ui.pageAt ? null : { x: b.left + b.width / 2, y: b.bottom + 6 }; emit(); }} />
         {!plain && <Btn keep icon="eye" title="Prose lens" active={S.prefs.lensOn} onClick={() => toggleLens()} />}
         <span class="spacer" />
         {S.ui.wikiAt && N(S.ui.wikiAt) && <button class="btn" {...keepFocus} onClick={e => showCard(S.ui.wikiAt, e.currentTarget.getBoundingClientRect(), true)} title="Show this wiki page"><Icon n="book" /><span>{N(S.ui.wikiAt).title}</span></button>}
@@ -671,7 +673,7 @@ function useInkOverlay(id, show, host) {
     const ro = new ResizeObserver(soon);
     if (host.current) ro.observe(host.current);
     return () => { alive = false; clearTimeout(t); offs.forEach(f => f()); ro.disconnect(); ed.api?.setInk?.(null); };
-  }, [id, show, S.prefs.size]);
+  }, [id, show, S.prefs.size, S.prefs.width, S.prefs.side, S.prefs.fill]);
 }
 
 // a second scene beside the one you are writing (or beside index cards, a board or anything else):
@@ -787,11 +789,48 @@ function FmtPop() {
   );
 }
 
+// Where a note can link to: scenes, chapters, notes and wiki pages. With nothing typed, the ones nearest this scene.
+function linkTargets(q, not) {
+  const ql = q.trim().toLowerCase(), out = [];
+  const all = Object.values(S.p.nodes).filter(x => (x.type === 'doc' || x.type === 'folder') && !isRoot(x.id) && !not.includes(x.id) && rootOf(x.id) !== 'trash');
+  if (ql) {
+    for (const x of all) { const t = chapterName(x.id).toLowerCase(), i = Math.min(...[t.indexOf(ql), x.title.toLowerCase().indexOf(ql)].map(v => (v < 0 ? 1e9 : v))); if (i < 1e9) out.push([i, x]); }
+    return out.sort((a, b) => a[0] - b[0]).slice(0, 30).map(x => x[1]);
+  }
+  const docs = docsUnder('manuscript'), at = Math.max(0, docs.indexOf(not[0]));
+  return docs.map((d, i) => [Math.abs(i - at), d]).sort((a, b) => a[0] - b[0]).slice(0, 12).map(([, d]) => N(d)).filter(x => !not.includes(x.id));
+}
+function LinkPick({ not, onPick, onClose }) {
+  const [q, setQ] = useState('');
+  const ref = useRef();
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  const list = linkTargets(q, not);
+  return (
+    <div class="np-pick">
+      <input ref={ref} class="field" value={q} placeholder="Find a scene, chapter or wiki page" aria-label="Find what to link to" onInput={e => setQ(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && list[0]) { e.preventDefault(); onPick(list[0].id); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); } }} />
+      <div class="np-list">
+        {list.map(x => <button key={x.id} onClick={() => onPick(x.id)}><Icon n={x.kind ? 'book' : x.type === 'folder' ? 'folder' : 'doc'} s={14} /><b>{x.title}</b><span>{pathTitles(x.id).slice(0, -1).join(' / ')}</span></button>)}
+        {!list.length && <p class="muted small">Nothing in this book is called that.</p>}
+      </div>
+    </div>
+  );
+}
+
+// The note box floats over the page: drag its top to move it. The text behind stays put and can still be used.
 function NotePop() {
   const n = S.ui.note;
-  const [text, setTextV] = useState('');
   const ref = useRef(), box = useRef();
-  useEffect(() => { if (n) setTextV(n.text); }, [n]);
+  const m = n && noteMark(n);
+  const away = n && (S.sel !== n.sel || (n.api && (n.api.gone || n.api.id !== n.id)) || (S.view === 'markup' && !n.api));
+  useEffect(() => { if (n && (away || !m)) closeNote(undefined, false); });
+  const keep = () => {
+    const el = box.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect(), vv = window.visualViewport, h = vv ? vv.offsetTop + vv.height : innerHeight;
+    el.style.left = Math.max(8, Math.min(r.left, innerWidth - r.width - 8)) + 'px';
+    el.style.top = Math.max(8, Math.min(r.top, h - r.height - 8)) + 'px';
+  };
   useEffect(() => {
     if (!n || !box.current) return;
     const el = box.current, r = el.getBoundingClientRect();
@@ -799,36 +838,62 @@ function NotePop() {
     // under the note mark if it fits, otherwise above its line, so the text it is about stays in view
     el.style.top = (n.y + 8 + r.height + 10 <= innerHeight ? n.y + 8 : Math.max(10, n.y - 28 - r.height)) + 'px';
     el.style.visibility = 'visible';
-    ref.current?.focus();
+    // with a finger or the pen, reading a note must not bring up the keyboard: tap in the box to change it
+    if (!n.pick && (n.isNew || pointerKind() === 'mouse')) { const t = ref.current; t?.focus({ preventScroll: true }); t?.setSelectionRange(t.value.length, t.value.length); }
+    // the on-screen keyboard or a turned tablet must not leave the box out of sight
+    window.addEventListener('resize', keep); window.visualViewport?.addEventListener('resize', keep);
+    return () => { window.removeEventListener('resize', keep); window.visualViewport?.removeEventListener('resize', keep); };
   }, [n]);
-  if (!n) return null;
-  const tags = S.p.settings.tags;
+  useEffect(keep, [n?.pick, n?.links?.length]);
+  if (!n || !m || away) return null;
+  const drag = e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    e.preventDefault();
+    const el = box.current, r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const mv = ev => { el.style.left = Math.max(60 - r.width, Math.min(innerWidth - 60, ev.clientX - dx)) + 'px'; el.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - dy)) + 'px'; };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  };
+  const text = n.draft, setText = v => { n.draft = v; emit(); };
   const toggleTag = t => {
     const tag = '#' + t.replace(/\s+/g, '-');
-    setTextV(v => (v.includes(tag) ? v.replace(tag, '').replace(/\s+/g, ' ').trim() : (tag + ' ' + v).trim()));
-    ref.current?.focus();
+    setText(text.includes(tag) ? text.replace(tag, '').replace(/\s+/g, ' ').trim() : (tag + ' ' + text).trim());
   };
-  const clear = () => {
-    const api = n.api || ed.api;
-    const m = findMarks(api.text()).find(x => x.noteFrom === n.pos);
-    S.ui.note = null;
-    try { api.noteRef?.(null); } catch {}
-    if (m) clearMark(n.id || ed.id, m, n.api || undefined);
-    emit();
-  };
+  const full = m.api.text(), about = m.refTo > m.refFrom, words = about ? refExcerpt(full, m) : '';
+  const hl = m.hl !== null ? m.color : findMarks(full.slice(m.refFrom, m.noteFrom)).find(x => x.hl !== null)?.color || null;
+  const links = n.links || [];
+  const go = id => { closeNote(undefined, false); if (narrow()) { S.ui.binder = false; S.ui.insp = false; } select(id); };
   return (
-    <div class="menu-catch" onPointerDown={e => { if (e.target === e.currentTarget) closeNote(text); }}>
-      <div class="note-pop" ref={box} style="visibility:hidden" role="dialog" aria-label="Note">
-        <textarea ref={ref} value={text} rows={3} placeholder="What needs to change here?" onInput={e => setTextV(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); closeNote(text); } if (e.key === 'Escape') closeNote(n.isNew ? '' : n.text); }} />
-        <div class="tags">
-          {tags.map(t => <button key={t} class={`tag ${text.includes('#' + t.replace(/\s+/g, '-')) ? 'on' : ''}`} onClick={() => toggleTag(t)}>{t}</button>)}
-        </div>
-        <div class="np-foot">
-          <button class="btn link danger" onClick={clear}>Clear this mark</button>
-          <span class="spacer" />
-          <button class="btn primary" onClick={() => closeNote(text)}>Save note</button>
-        </div>
+    <div class="note-pop" ref={box} style="visibility:hidden" role="dialog" aria-label="Note">
+      <header class="np-head" onPointerDown={drag} title="Drag to move">
+        <i class="np-grip" aria-hidden="true" /><b>Note</b>
+        {words && <q class="np-ref">{words}</q>}
+        <span class="spacer" />
+        <Btn icon="x" title="Close (keeps what you typed)" onClick={() => closeNote()} />
+      </header>
+      <textarea ref={ref} value={text} rows={3} placeholder={links.length ? 'Say something about the link, or leave it empty' : 'What needs to change here?'} onInput={e => setText(e.target.value)} onBlur={() => { if (S.ui.note === n) saveNote(); }}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); closeNote(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNote(n.isNew ? '' : n.text); } }} />
+      <div class="tags">
+        {S.p.settings.tags.map(t => <button key={t} class={`tag ${text.includes('#' + t.replace(/\s+/g, '-')) ? 'on' : ''}`} onClick={() => toggleTag(t)}>{t}</button>)}
+      </div>
+      {about && <div class="np-cols" role="group" aria-label="Highlight colour">
+        {HL_COLS.map(([c, nm]) => <button key={c} type="button" class={`sw-btn ${hl === c ? 'on' : ''}`} aria-pressed={hl === c} title={`Highlight ${nm.toLowerCase()}`} aria-label={`Highlight ${nm}`} onClick={() => colourNote(c)}><i class={`sw hl-${c}`} /></button>)}
+        <button type="button" class="sw-btn" title="No highlight" aria-label="No highlight" disabled={!hl} onClick={() => colourNote(null)}><Icon n="x" s={14} /></button>
+      </div>}
+      <div class="np-links">
+        {links.map(id => (
+          <span key={id} class="chip np-link">
+            {N(id) ? <button onClick={() => go(id)} title={`Go to ${pathTitles(id).join(' / ')}`}><Icon n="arrow" s={12} />{N(id).title}{rootOf(id) === 'trash' ? ' (in the Trash)' : ''}</button> : <span class="muted">No longer in the book</span>}
+            <button class="np-unlink" aria-label="Remove this link" title="Remove this link" onClick={() => linkNote(links.filter(x => x !== id))}><Icon n="x" s={11} /></button>
+          </span>
+        ))}
+        {!n.pick && <button class="chip add" onClick={() => { n.pick = true; emit(); }}><Icon n="link" s={12} />Link to…</button>}
+      </div>
+      {n.pick && <LinkPick not={[n.id, ...links]} onClose={() => { n.pick = false; emit(); }} onPick={id => { n.pick = false; linkNote([...links, id]); }} />}
+      <div class="np-foot">
+        <button class="btn link danger" onClick={deleteNote}>Delete note</button>
+        <span class="spacer" />
+        <button class="btn primary" onClick={() => closeNote()}>Save note</button>
       </div>
     </div>
   );
@@ -888,7 +953,7 @@ function ModeSwitch() {
     {(S.mode === 'edit' || parked) && <Btn icon="check" title="Finish this editing session and see what it came to" onClick={finishEditing} />}
     <Seg label="Mode" value={S.mode} onChange={setMode} options={[
       { v: 'write', label: 'Writing', title: 'Counts the words you write. Switching here pauses the editing timer.' },
-      { v: 'edit', label: S.mode === 'edit' ? (paused ? 'Paused ' : 'Editing ') + fmtClock(sessionActive()) : parked ? 'Paused ' + fmtClock(parked.active) : 'Editing', title: parked ? 'Your editing session is paused. Tap to carry on with it (Ctrl+Shift+E).' : 'Times your editing and tracks how far you get (Ctrl+Shift+E)' },
+      { v: 'edit', label: S.mode === 'edit' ? (paused ? 'Paused ' : 'Editing ') + fmtClock(sessionActive()) : parked ? 'Paused ' + fmtClock(parkedTime()) : 'Editing', title: parked ? 'Your editing session is paused. Tap to carry on with it (Ctrl+Shift+E).' : 'Times your editing and tracks how far you get (Ctrl+Shift+E)' },
     ]} />
   </>);
 }
@@ -1087,9 +1152,30 @@ function SceneNotes({ id }) {
         <div class="mark" key={m.from}>
           <button class="m-main" onClick={() => openNoteIn(id, m)} title="Show it in the text">
             {m.hl !== null ? <mark>{inlinePlain(m.hl).slice(0, 90)}</mark> : m.span > 0 ? <q class="m-ref">{refExcerpt(S.texts[id] || '', m)}</q> : null}
-            <span>{m.note ? m.note.replace(/#([\w-]+)/g, (_, t) => '[' + t.replace(/-/g, ' ') + ']') : <i class="muted">Empty note</i>}</span>
+            <span>{m.note ? m.note.replace(/#([\w-]+)/g, (_, t) => '[' + t.replace(/-/g, ' ') + ']') : m.links.length ? null : <i class="muted">Empty note</i>}</span>
+            {m.links.length > 0 && <span class="m-links">↗ {m.links.map(x => N(x)?.title || 'No longer in the book').join(', ')}</span>}
           </button>
           <Btn icon="check" title="Done: remove this note (the text stays)" onClick={() => clearMark(id, m)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// notes elsewhere that link to this scene, chapter or page
+function LinkedHere({ id }) {
+  const list = notesLinkingTo(id);
+  if (!list.length) return null;
+  return (
+    <div class="fld linked-here">
+      <span class="fld-l">Linked here from <small class="muted">{list.length}</small></span>
+      {list.map(({ id: d, m }) => (
+        <div class="mark" key={d + m.from}>
+          <button class="m-main" onClick={() => openNoteIn(d, m)} title="Show it in the text">
+            <b class="small">{N(d).title}</b>
+            {m.refTo > m.refFrom && <q class="m-ref">{refExcerpt(S.texts[d] || '', m)}</q>}
+            {m.note && <span>{m.note}</span>}
+          </button>
         </div>
       ))}
     </div>
@@ -1104,6 +1190,7 @@ function NotesTab({ n }) {
         <LiveInput multiline key={n.id + ':notes'} class="field tall" value={n.notes || ''} placeholder="Reminders, research, things to set up later" onCommit={v => setMeta(n.id, { notes: v })} />
       </Field>}
       {n.type === 'doc' && rootOf(n.id) !== 'trash' && <SceneNotes id={n.id} />}
+      {!root && <LinkedHere id={n.id} />}
       <Btn icon="popout" cap="" title="Open the scratchpad in a floating window" label="Pop out the scratchpad" onClick={() => { S.ui.pop = 'scratch'; emit(); }} />
       <Field label="Project scratchpad" hint="One running page for the whole project. Always here, whatever scene is open.">
         <LiveInput multiline key={S.p.id + ':scratch'} class="field tall" value={S.p.scratch} placeholder="Loose ideas, a to-do list, names you like" onCommit={v => { S.p.scratch = v; touch('light'); }} />
@@ -1149,7 +1236,8 @@ function MarksTab({ n }) {
                 {m.hl !== null && <mark>{inlinePlain(m.hl).slice(0, 90)}</mark>}
                 {m.hl === null && m.span > 0 && <q class="m-ref">{refExcerpt(S.texts[g.id] || '', m)}</q>}
                 {m.note && <span>{m.note.replace(/#([\w-]+)/g, (_, t) => '[' + t.replace(/-/g, ' ') + ']')}</span>}
-                {m.hl === null && !m.note && <span class="muted">Empty note</span>}
+                {m.links?.length > 0 && <span class="m-links">↗ {m.links.map(x => N(x)?.title || 'No longer in the book').join(', ')}</span>}
+                {m.hl === null && !m.note && !m.links?.length && <span class="muted">Empty note</span>}
               </button>
               <Btn icon="check" title="Fixed: clear this mark" onClick={() => clearMark(g.id, m)} />
             </div>
@@ -1363,10 +1451,9 @@ function themeMenu(e) {
 function FocusBar() {
   const p = S.prefs;
   const remeasure = () => requestAnimationFrame(() => ed.api?.relayout?.());
-  const size = d => { setPref('size', Math.max(14, Math.min(34, p.size + d))); remeasure(); };
   const open = !!S.ui.focusBar;
   const toggle = () => { S.ui.focusBar = !open; emit(); };
-  const side = p.fmSide ?? 28, lh = p.fmLh ?? p.lh;
+  const side = p.fmSide ?? 28, lh = p.fmLh ?? p.lh, filled = !!(p.fmFill || (p.fill && !p.fmWidth)), fmW = filled ? Math.min(2000, innerWidth) : p.fmWidth || p.width;
   return (
     <>
     <button class={`focus-blot ${open ? 'on' : ''}`} onClick={toggle} title={open ? 'Hide the focus mode settings' : 'Show the focus mode settings'} aria-label="Focus mode settings" aria-expanded={open} {...keepFocus}><Blot s={22} /></button>
@@ -1375,30 +1462,101 @@ function FocusBar() {
         onClick={() => { setPref('typewriter', !p.typewriter); requestAnimationFrame(() => ed.api?.center?.()); }}>
         <Icon n="type" /><span>Typewriter</span>
       </button>
-      <span class="fb-size">
-        <button class="btn" title="Smaller text" aria-label="Smaller text" onClick={() => size(-1)}>A−</button>
-        <b>{p.size}</b>
-        <button class="btn" title="Larger text" aria-label="Larger text" onClick={() => size(1)}>A+</button>
-      </span>
+      <Num label="Text size" value={p.size} min={12} max={48} names={['Smaller text', 'Larger text']} onChange={v => { setPref('size', v); remeasure(); }} />
       <Seg label="Typeface" value={p.font} onChange={v => { setPref('font', v); remeasure(); }} options={[{ v: 'serif', label: 'Serif' }, { v: 'sans', label: 'Sans' }, { v: 'mono', label: 'Mono' }]} />
       <button class="btn" title="Switch between your favourite themes" {...keepFocus} onClick={e => themeMenu(e)}><Icon n="sun" /><span>Theme</span></button>
       <span class="fb-break" />
-      <label class="fb-slider" title="Space at the left and right of the text, in focus mode on this device">
-        <span>Margins <b>{side}px</b></span>
-        <input type="range" min="0" max="120" step="4" value={side} onInput={e => { setPref('fmSide', +e.target.value); remeasure(); }} />
-      </label>
-      <label class="fb-slider" title="Space between lines, in focus mode on this device">
-        <span>Line spacing <b>{(+lh).toFixed(2)}</b></span>
-        <input type="range" min="1.1" max="2.6" step="0.05" value={lh} onInput={e => { setPref('fmLh', +e.target.value); remeasure(); }} />
-      </label>
-      <label class="fb-slider" title="How wide the text can get on a big screen, in focus mode on this device">
-        <span>Page width <b>{p.fmWidth ? p.fmWidth + 'px' : 'as usual'}</b></span>
-        <input type="range" min="480" max="1400" step="20" value={p.fmWidth || p.width} onInput={e => { setPref('fmWidth', +e.target.value); remeasure(); }} />
-      </label>
-      {(p.fmSide != null || p.fmLh != null || p.fmWidth) && <button class="btn link" onClick={() => { setPref('fmSide', null); setPref('fmLh', null); setPref('fmWidth', null); remeasure(); }}>Reset</button>}
+      <Num slider label="Margins" unit="px" value={side} min={0} max={240} step={4} title="Space at the left and right of the text, in focus mode on this device" onChange={v => { setPref('fmSide', v); remeasure(); }} />
+      <Num slider label="Line spacing" value={+lh} min={1} max={3} step={0.05} digits={2} title="Space between lines, in focus mode on this device" onChange={v => { setPref('fmLh', v); remeasure(); }} />
+      <Num slider label="Page width" unit="px" value={fmW} min={320} max={2000} step={20} title="How wide the text can get on a big screen, in focus mode on this device" onChange={v => { S.prefs.fmFill = false; setPref('fmWidth', v); remeasure(); }} />
+      <Check label="Fill the screen" checked={filled} onChange={v => { if (!v) S.prefs.fmWidth = p.fmWidth || p.width; setPref('fmFill', v); remeasure(); }} />
+      {(p.fmSide != null || p.fmLh != null || p.fmWidth || p.fmFill != null) && <button class="btn link" onClick={() => { setPref('fmFill', null); setPref('fmSide', null); setPref('fmLh', null); setPref('fmWidth', null); remeasure(); }}>Reset</button>}
     </div>}
     </>
   );
+}
+
+// The same, for the normal writing view: margins, page width and spacing, from the Page button in the formatting bar.
+// Kept per device, so the tablet can use its whole screen without changing the PC.
+function PageControls({ slider = true }) {
+  const p = S.prefs, set = (k, v) => { setPref(k, v); requestAnimationFrame(() => ed.api?.relayout?.()); };
+  return (<>
+    <Check label="Fill the screen" hint="Uses all the room between the side panels, less the margins." checked={!!p.fill} onChange={v => set('fill', v)} />
+    <Num slider={slider} label="Page width" unit="px" value={p.fill ? Math.min(2000, innerWidth) : p.width} min={320} max={2000} step={20} title="How wide the text can get" onChange={v => { S.prefs.fill = false; set('width', v); }} />
+    <Num slider={slider} label="Margins" unit="px" value={p.side ?? 28} min={0} max={240} step={4} title="The least space at the left and right of the text" onChange={v => set('side', v)} />
+    <Num slider={slider} label="Line spacing" value={p.lh} min={1} max={3} step={0.05} digits={2} onChange={v => set('lh', v)} />
+    <Num slider={slider} label="Space between paragraphs" unit="lines" value={p.gap ?? 0.85} min={0} max={3} step={0.05} digits={2} onChange={v => set('gap', v)} />
+    <Num slider={slider} label="Text size" value={p.size} min={12} max={48} names={['Smaller text', 'Larger text']} onChange={v => set('size', v)} />
+  </>);
+}
+function PagePop() {
+  const at = S.ui.pageAt, box = useRef();
+  useEffect(() => {
+    if (!at || !box.current) return;
+    const el = box.current, r = el.getBoundingClientRect();
+    el.style.left = Math.max(8, Math.min(at.x - r.width / 2, innerWidth - r.width - 8)) + 'px';
+    el.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
+    el.style.visibility = 'visible';
+  }, [at]);
+  if (!at || S.ui.focus) return null;
+  const close = () => { S.ui.pageAt = null; emit(); };
+  const pr = S.prefs, changed = pr.fill || pr.width !== 680 || (pr.side ?? 28) !== 28;
+  return (
+    <div class="page-pop" ref={box} style="visibility:hidden" role="dialog" aria-label="Page layout" onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }}>
+      <PageControls slider={false} />
+      <div class="np-foot">
+        {changed && <button class="btn link" onClick={() => { S.prefs.fill = false; S.prefs.width = 680; setPref('side', 28); requestAnimationFrame(() => ed.api?.relayout?.()); }}>Reset width and margins</button>}
+        <span class="spacer" /><button class="btn primary" onClick={close}>Done</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- swipe across the page to open or close the side panels ----------
+// Right brings in the binder (or puts the inspector away), left brings in the inspector (or puts the binder away).
+// It only counts as a swipe when it is quick, level and long enough, made with one finger, and nothing else wants that
+// movement: selected text, something being dragged, a slider, or a strip that itself scrolls sideways.
+function swipePanels() {
+  let s = null;
+  const wants = el => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.matches('input, select, .g-box, .map-wrap, .mk-scroll, .resizer, .split-drag, .note-pop, .page-pop, .pop, .menu, [role=dialog]')) return true;
+      if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
+  };
+  const picked = () => { const x = getSelection(); return (x && !x.isCollapsed) || (ed.api && !ed.api.sel().empty && ed.api.hasFocus()); };
+  const start = e => {
+    s = null;
+    const t = e.touches[0], u = S.ui;
+    if (e.touches.length !== 1 || S.prefs.swipe === false || u.focus || u.dialog || u.modal || u.palette || u.read || u.menu || u.summary || u.wedit) return;
+    if (t.touchType === 'stylus' || !e.target.closest?.('.app') || wants(e.target) || picked()) return;
+    // the very edges belong to Android's own back swipe
+    if (t.clientX < 24 || t.clientX > innerWidth - 24) return;
+    s = { x: t.clientX, y: t.clientY, at: Date.now() };
+  };
+  const end = e => {
+    const a = s, t = e.changedTouches[0];
+    s = null;
+    if (!a || !t || e.touches.length || isDragging() || picked()) return;
+    const dx = t.clientX - a.x, dy = t.clientY - a.y;
+    if (Date.now() - a.at > 700 || Math.abs(dx) < 70 || Math.abs(dx) < 2.2 * Math.abs(dy)) return;
+    const [mine, other] = dx > 0 ? ['binder', 'insp'] : ['insp', 'binder'], u = S.ui;
+    // on a small screen, or when the swipe starts on the open panel, it is pushed back out; otherwise the near one comes in
+    const onOther = u[other] && (narrow() || (dx > 0 ? a.x > innerWidth - (S.prefs.iw || PANE.insp.def) : a.x < (S.prefs.bw || PANE.binder.def)));
+    if (onOther) u[other] = false;
+    else if (!u[mine]) u[mine] = true;
+    else if (u[other]) u[other] = false;
+    else return;
+    if (narrow() && u[mine]) document.activeElement?.blur?.(); // the keyboard makes room for the panel
+    emit();
+  };
+  const move = e => { if (e.touches.length > 1) s = null; };
+  const o = { passive: true, capture: true };
+  window.addEventListener('touchstart', start, o); window.addEventListener('touchmove', move, o); window.addEventListener('touchend', end, o);
+  const stop = () => { s = null; };
+  window.addEventListener('touchcancel', stop, o);
+  return () => { window.removeEventListener('touchstart', start, o); window.removeEventListener('touchmove', move, o); window.removeEventListener('touchend', end, o); window.removeEventListener('touchcancel', stop, o); };
 }
 
 // ---------- drag the edge of the binder or the inspector to make it wider or narrower ----------
@@ -1469,6 +1627,7 @@ function closeTop() {
   else if (u.fmtMenu) u.fmtMenu = null;
   else if (u.modal) { closeModal(null); return true; }
   else if (u.note) { closeNote(); return true; }
+  else if (u.pageAt) u.pageAt = null;
   else if (u.read) u.read = null;
   else if (u.wcard) u.wcard = null;
   else if (u.palette) u.palette = false;
@@ -1485,6 +1644,7 @@ function closeTop() {
 
 export function App() {
   useStore();
+  useEffect(swipePanels, []);
   useEffect(() => {
     if (narrow()) { S.ui.binder = false; S.ui.insp = false; emit(); }
     else if (matchMedia('(max-width: 1450px)').matches) { S.ui.insp = false; emit(); }
@@ -1585,6 +1745,7 @@ export function App() {
       {S.ui.palette && <Guard name="palette"><Palette /></Guard>}
       <Guard name="note" onReset={() => { S.ui.note = null; emit(); }}><NotePop /></Guard>
       <FmtPop />
+      <PagePop />
       <MenuHost />
       <ModalHost />
       {S.ui.read && <Guard name="reader" onReset={() => { S.ui.read = null; emit(); }}><Reader /></Guard>}

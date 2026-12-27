@@ -3,7 +3,7 @@
 // disagree, the newer one wins and the other is kept in the scene's History.
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 import { db } from './db.js';
-import { S, N, on, emit, fire, toast, rootOf, docsUnder, normalizeTree, addSnap, addNode, setText, adoptProject, openProject, select, saveSoon, flush, takeImages, structHooks } from './store.js';
+import { S, N, on, emit, fire, toast, rootOf, docsUnder, normalizeTree, addSnap, addNode, setText, adoptProject, openProject, select, saveSoon, flush, takeImages, structHooks, myShare, takeShares, sumParts } from './store.js';
 import { mergeProject, covers, joinCounts } from './merge.js';
 import { hash, parseFM, buildFM, safeName, dayKey, debounce, uid, saveBlob, countWords, softEnd, textToFile, fileToText } from './util.js';
 
@@ -110,7 +110,7 @@ async function gently(path, fn) {
 // where opening a file is slow, a check with nothing new takes a moment instead of a minute.
 let wrote = false;
 const deviceId = (() => { try { let d = localStorage.getItem('blot-device'); if (!d) { d = uid(); localStorage.setItem('blot-device', d); } return d; } catch { return 'this-device'; } })();
-const MARKS = '_blot/devices';
+const MARKS = '_blot/devices', TIMERS = '_blot/timers';
 async function writeMark() {
   wrote = false;
   try { await writeAt(`${MARKS}/${deviceId}.json`, JSON.stringify({ at: Date.now(), device: deviceId })); } catch {}
@@ -130,11 +130,43 @@ async function readMarks() {
   } catch {}
   return now;
 }
+// The editing timer: each device keeps its own part of the session in progress in _blot/timers/<device>.json (see
+// "one editing session on several devices" in store.js). These files are read on their own, without a full pass, and
+// writing one leaves no device note, so a running timer never makes the other devices read the whole folder.
+let timers = {};
+async function syncTimers(p) {
+  const me = S.prefs.deviceId, shares = {}, seen = {};
+  let dir = null;
+  try { dir = await dirAt(TIMERS, false); } catch (e) { if (e?.name === 'LeftError') throw e; }
+  if (dir) try {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind !== 'file' || !/^[\w-]+\.json$/.test(name)) continue;
+      const dev = name.slice(0, -5);
+      if (dev === me) continue;
+      let c = timers[dev];
+      try {
+        const f = await h.getFile(), key = f.lastModified + ':' + f.size;
+        step();
+        if (!c || c.key !== key) { const v = JSON.parse(await f.text()); c = { key, part: v && v.sid ? v : null }; }
+      } catch (e) { if (e?.name === 'LeftError') throw e; } // being replaced right now: what it said last still counts
+      if (c) { seen[dev] = c; if (c.part) shares[dev] = c.part; }
+    }
+  } catch (e) { if (e?.name === 'LeftError') throw e; for (const [d, c] of Object.entries(timers)) if (!seen[d]) { seen[d] = c; if (c.part) shares[d] = c.part; } }
+  still(root);
+  timers = seen;
+  if (S.p !== p) return;
+  takeShares(shares);
+  const st = p.local.sync, mine = JSON.stringify(myShare() || {});
+  if (mine === (st.timer ?? '{}')) return;
+  await writeAt(`${TIMERS}/${me}.json`, mine);
+  st.timer = mine;
+  saveSoon();
+}
 const sameMarks = (a = {}, b = {}) => { const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
 async function writeAt(path, content, base = root) {
   const [dir, name] = split(path);
   still(base);
-  if (base === root && !path.startsWith(MARKS)) wrote = true;
+  if (base === root && !path.startsWith(MARKS) && !path.startsWith(TIMERS)) wrote = true;
   return retry(async () => {
     const fh = await (await dirAt(dir, true, base)).getFileHandle(name, { create: true });
     const w = await fh.createWritable();
@@ -417,6 +449,7 @@ async function fullSync() {
   if (!disk || localWins || p.structMod !== st.structAt) await writeManifest(p, st);
   else st.mfMt = mf.lastModified;
   await syncSessions(p);
+  await syncTimers(p);
   await syncInk(p, st);
   await syncImages(p, st);
 
@@ -558,6 +591,7 @@ async function quickPush() {
 const pushSoon = debounce(() => run(() => quickPush().catch(e => { if (isBusyError(e)) tryAgainSoon(5000); else fail(e); })), 2500);
 const structSoon = debounce(() => syncNow(false), 3000);
 const lightSoon = debounce(() => run(() => lightPush().catch(fail)), 6000);
+const timerSoon = debounce(() => run(async () => { if (root && S.p && await permitted(false)) await syncTimers(S.p); }).catch(e => { if (e?.name !== 'LeftError') console.warn(e); }), 1500);
 const fail = e => {
   if (e?.name === 'LeftError') return;
   console.error(e);
@@ -577,6 +611,7 @@ function checkSoon() {
     if (!root || !p || !(await permitted(false).catch(() => false))) return;
     const st = p.local.sync;
     const marks = await readMarks();
+    await syncTimers(p).catch(e => { if (!isBusyError(e)) throw e; });
     const stale = Date.now() - (st.fullAt || 0) > 10 * 60000;
     S.sync.last = Date.now();
     if (!stale && sameMarks(marks, st.marks) && p.structMod === st.structAt) return;
@@ -666,11 +701,13 @@ on('project-open', async id => {
     if (h && S.p?.id === id) { root = h; S.sync.linked = true; S.sync.name = h.name; emit(); syncNow(false); }
   } catch (e) { console.error(e); }
 });
-on('project-close', () => { if (job) job.left = true; root = null; pushQ.clear(); pushSoon.cancel(); structSoon.cancel(); lightSoon.cancel(); });
+on('project-close', () => { if (job) job.left = true; root = null; pushQ.clear(); pushSoon.cancel(); structSoon.cancel(); lightSoon.cancel(); timerSoon.cancel(); timers = {}; });
 on('text', id => { if (root) { pushQ.add(id); pushSoon(); } });
 on('struct', () => { if (root) structSoon(); });
 on('light', () => { if (root && !structSoon.pending()) lightSoon(); });
 on('sessions', () => { if (root) structSoon(); });
+on('timer', () => { if (root) timerSoon(); });
+on('hide', () => { if (root && myShare()) { timerSoon(); timerSoon.flush(); } });
 on('ink', () => { if (root) structSoon(); });
 if (typeof document !== 'undefined') {
   // Browsers only let a page ask for folder access in response to a tap or key press,
@@ -712,7 +749,16 @@ export function mergeSessions(local, disk, goneLocal, goneDisk) {
     if (!s || !s.id || gone.has(s.id)) continue;
     const l = by.get(s.id);
     if (!l) { by.set(s.id, s); changed = true; }
+    else if (l.by && s.by && (s.mod || 0) === (l.mod || 0)) { // one editing session, on several devices: each device's newest part
+      let more = false;
+      for (const [d, x] of Object.entries(s.by)) if (x.at > (l.by[d]?.at || 0)) { l.by[d] = x; more = true; }
+      if (more) { sumParts(l); changed = true; }
+    }
     else if ((s.mod || 0) > (l.mod || 0)) { Object.assign(l, s); changed = true; }
+  }
+  // two devices each finished a session before hearing of the other's: a part counts in one of them only
+  for (const r of by.values()) if (r.by && !r.mod) for (const [d, x] of Object.entries(r.by)) {
+    if (x.sid !== r.id && by.get(x.sid)?.by?.[d] && Object.keys(r.by).length > 1) { delete r.by[d]; sumParts(r); changed = true; }
   }
   const out = [...by.values()].filter(s => !gone.has(s.id)).sort((a, b) => a.start - b.start);
   if (out.length !== local.length) changed = true;

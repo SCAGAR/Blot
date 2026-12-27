@@ -9,12 +9,13 @@ Blot is a personal Scrivener replacement: an offline-first writing PWA for long-
 
 ## Text model
 - One line = one paragraph; trailing backslash = soft line break.
-- `==text==` highlight. `%%note%%` inline note. Note on a selection is `%%{N}note%%` where N = characters before the note it refers to (see `noteParts` in util.js).
+- `==text==` highlight. `%%note%%` inline note. Note on a selection is `%%{N}note%%` where N = characters before the note it refers to (see `noteParts` in util.js). Links to other parts of the book follow it: `%%{N}{>id,id}note%%`.
 
 ## Sync model
 - A project lives in a real folder (File System Access API; Android uses SAF and is slow to read many files).
 - An external tool (Syncthing) syncs that folder between devices. Blot doesn't do cloud sync itself, by design.
 - Device notes in `_blot/devices/<deviceId>.json` let the background check skip a full read when nothing changed; full pass when notes change, structure is dirty, or 10 min passed.
+- The editing timer is shared through `_blot/timers/<deviceId>.json`, one part per device (`takeShares` in store.js).
 - `*.sync-conflict-*` files are merged automatically (newer kept, older saved as a snapshot).
 - `project.json` changed on two devices is merged change by change (`src/merge.js`), using the last common copy.
 - Every sync job runs under a stall guard (90 s with no progress → error, not endless "Saving…").

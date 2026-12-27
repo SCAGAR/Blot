@@ -4,9 +4,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { S, N, on, emit, select, setText, docsUnder, wcOf, rootOf, openDialog, toast, chaptersIn, chapterName, isPartFolder, hasParts, isChapter } from './store.js';
 import { Icon } from './ui.jsx';
-import { fmtNum, mdBlocks, inlineHtml, escapeHtml } from './util.js';
+import { fmtNum, mdBlocks, inlineHtml, escapeHtml, findMarks } from './util.js';
 import { makeEditor } from './editor.js';
-import { ed, openNote, newNote, markExtra } from './edref.js';
+import { ed, openNote, newNote, markExtra, sceneApi } from './edref.js';
 import { debounce } from './util.js';
 import { wikiEntries, createEntry, acts, actColor, rowColor, written, subtreeEnd, startWriting, isChapterNode } from './story.js';
 
@@ -73,6 +73,13 @@ function Scene({ id, inline, showTitle }) {
     const sel = getSelection();
     if (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode)) return; // let people select text to copy
     const p = e.target.closest('[data-from]');
+    // a note's pencil opens the note where it is, without turning the scene into an editor (which would move the page)
+    const chip = e.target.closest('.r-note');
+    if (chip && p) {
+      const k = [...p.querySelectorAll('.r-note')].indexOf(chip), a = sceneApi(id);
+      const m = findMarks(a.text()).filter(x => x.note !== null && x.noteFrom >= +p.dataset.from)[k];
+      if (m) { openNote(m.noteFrom, false, a, id, chip.getBoundingClientRect()); return; }
+    }
     inline.open(id, p ? +p.dataset.from : (S.texts[id] || '').length);
   };
   return (

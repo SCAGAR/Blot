@@ -5,9 +5,9 @@ import { VERSION, NEWS } from './version.js';
 import {
   S, N, emit, toast, ask, closeDialog, setPref, touch, setMeta, select, addNode, moveNode, restoreNode, purgeNode, emptyTrash,
   wcOf, docsUnder, rootOf, isRoot, dayStats, streak, passProgress, newPass, statusIndex, chapterStatus, chaptersIn, chapterName, partsAbove,
-  createProject, openProject, deleteProject, flush, sessionActive, discardParked, finishEditing, fire, listSnaps,
+  createProject, openProject, deleteProject, flush, sessionActive, discardSession, trimSession, parkedTime, finishEditing, fire, listSnaps,
 } from './store.js';
-import { Icon, Blot, Btn, Seg, Dialog, Field, Check, beginDrag, LiveInput } from './ui.jsx';
+import { Icon, Blot, Btn, Seg, Dialog, Field, Check, beginDrag, LiveInput, Num } from './ui.jsx';
 import { Guide } from './guide.jsx';
 import { fmtNum, fmtDur, fmtDate, fmtTime, dayKey, addDays, saveBlob, safeName, uid } from './util.js';
 import { compileItems, toMarkdown, toText, toHtml, htmlDocument, toDocx, toEpub, copyRich } from './io.js';
@@ -141,10 +141,10 @@ export function StatsDialog() {
   const [edit, setEdit] = useState(null);
   const sessions = [...p.sessions].reverse().slice(0, allSess ? 500 : 12);
   const live = S.session || S.parked, isParked = !S.session && !!S.parked;
-  const liveTime = () => (isParked ? live.active : sessionActive());
+  const liveTime = () => (isParked ? parkedTime() : sessionActive());
   const liveDiscard = async () => {
     if (!await ask({ title: 'Throw away the session in progress?', body: 'Its time and words will not be counted. Your text is not touched.', ok: 'Discard it', danger: true })) return;
-    if (isParked) discardParked(); else { S.session = null; delete p.live; touch('light'); emit(); }
+    discardSession();
   };
   const saveEdit = () => {
     const rec = p.sessions.find(x => x.id === edit.id);
@@ -203,8 +203,8 @@ export function StatsDialog() {
       <h3>Sessions</h3>
       {live && (
         <p class="live-sess">
-          <b>In progress:</b> {live.type === 'write' ? 'writing' : isParked ? 'editing, paused while you write' : 'editing'}, {fmtDur(liveTime())} so far.
-          {' '}<button class="btn" onClick={async () => { const m = await ask({ title: 'Trim the running timer', body: 'How many minutes should this session count for?', input: true, value: String(Math.round(liveTime() / 60000)), ok: 'Set time' }); if (m != null && m !== '' && !isNaN(+m)) { live.active = Math.max(0, +m) * 60000; live.last = Date.now(); touch('light'); emit(); } }}>Trim the time</button>
+          <b>In progress:</b> {live.type === 'write' ? 'writing' : isParked ? 'editing, paused' : 'editing'}, {fmtDur(liveTime())} so far.
+          {' '}<button class="btn" onClick={async () => { const m = await ask({ title: 'Trim the running timer', body: 'How many minutes should this session count for?', input: true, value: String(Math.round(liveTime() / 60000)), ok: 'Set time' }); if (m != null && m !== '' && !isNaN(+m)) trimSession(Math.max(0, +m) * 60000); }}>Trim the time</button>
           {live.type === 'edit' && <>{' '}<button class="btn" onClick={() => { closeDialog(); finishEditing(); }}>Finish it</button></>}
           {' '}<button class="btn" onClick={liveDiscard}>Discard it</button>
         </p>
@@ -520,15 +520,20 @@ function ListEditor({ list, field, withColor }) {
 }
 
 // ---------- themes: star favourites, tuck the ones you rarely use into their own folder ----------
-export const THEMES = [['auto', 'Match device'], ['paper', 'Paper'], ['sepia', 'Sepia'], ['ink', 'Ink'], ['black', 'OLED black'], ['terminal', 'Terminal'], ['synth', 'Synthwave'], ['forest', 'Forest'], ['ember', 'Ember'], ['sakura', 'Sakura'], ['deepsea', 'Deep sea'], ['library', 'Old library'], ['matcha', 'Matcha'], ['twilight', 'Twilight'], ['frost', 'Frost'], ['eclipse', 'Eclipse'], ['shatter', 'Shatter'], ['eink', 'E-ink'],
-  ['parchment', 'Parchment and quill', 1], ['grimoire', 'Arcane grimoire', 1], ['jade', 'Jade pavilion', 1], ['hoard', 'Dragon’s hoard', 1], ['cosmos', 'Starfield', 1], ['noir', 'Neon rain', 1], ['blueprint', 'Blueprint', 1], ['gameboy', 'Pocket LCD', 1], ['legal', 'Legal pad', 1], ['campfire', 'Campfire', 1], ['aurora', 'Aurora', 1], ['espresso', 'Espresso', 1],
-  ['custom', 'My own']];
+// [id, name, group]
+export const THEMES = [
+  ['paper', 'Paper', 'Light'], ['sepia', 'Sepia', 'Light'], ['frost', 'Frost', 'Light'], ['matcha', 'Matcha', 'Light'], ['jade', 'Jade pavilion', 'Light'], ['parchment', 'Parchment and quill', 'Light'], ['legal', 'Legal pad', 'Light'], ['eink', 'E-ink', 'Light'],
+  ['ink', 'Ink', 'Dark'], ['black', 'OLED black', 'Dark'], ['deepsea', 'Deep sea', 'Dark'], ['twilight', 'Twilight', 'Dark'], ['aurora', 'Aurora', 'Dark'], ['cosmos', 'Starfield', 'Dark'], ['shatter', 'Shatter', 'Dark'], ['grimoire', 'Arcane grimoire', 'Dark'], ['hoard', 'Dragon’s hoard', 'Dark'], ['campfire', 'Campfire', 'Dark'], ['eclipse', 'Eclipse', 'Dark'],
+  ['candle', 'Candlelight', 'Late night'], ['darkroom', 'Darkroom', 'Late night'], ['driftwood', 'Driftwood', 'Late night'],
+  ['comic', 'Comic book', 'For fun'], ['desktop95', 'Desktop ’95', 'For fun'], ['chalk', 'Chalkboard', 'For fun'], ['synth', 'Synthwave', 'For fun'], ['terminal', 'Terminal', 'For fun'], ['blueprint', 'Blueprint', 'For fun'], ['gameboy', 'Pocket LCD', 'For fun'],
+  ['custom', 'My own', 'For fun']];
+const THEME_GROUPS = ['Light', 'Dark', 'Late night', 'For fun'];
 function ThemePicker() {
   const pr = S.prefs, fav = pr.themeFav || [], away = pr.themeAway || [];
   const toggle = (k, v) => { const l = pr[k] || []; setPref(k, l.includes(v) ? l.filter(x => x !== v) : [...l, v]); };
-  const chip = ([v, label, fresh]) => (
+  const chip = ([v, label]) => (
     <span key={v} class={`theme-chip ${pr.theme === v ? 'on' : ''}`}>
-      <button class={`theme t-${v} ${pr.theme === v ? 'on' : ''}`} aria-pressed={pr.theme === v} onClick={() => setPref('theme', v)}><i />{label}{fresh ? <span class="th-new">New</span> : null}</button>
+      <button class={`theme t-${v} ${pr.theme === v ? 'on' : ''}`} aria-pressed={pr.theme === v} onClick={() => setPref('theme', v)}><i />{label}</button>
       <button class={`th-star ${fav.includes(v) ? 'on' : ''}`} aria-pressed={fav.includes(v)} title={fav.includes(v) ? 'Take off your favourites' : 'Add to your favourites'} aria-label={`${label}: ${fav.includes(v) ? 'favourite' : 'not a favourite'}`} onClick={() => toggle('themeFav', v)}>{fav.includes(v) ? '★' : '☆'}</button>
       <button class="th-more" title={away.includes(v) ? 'Bring back to the main list' : 'Move to Rarely used'} aria-label={away.includes(v) ? `Bring ${label} back to the main list` : `Move ${label} to Rarely used`} onClick={() => toggle('themeAway', v)}>{away.includes(v) ? '↑' : '↓'}</button>
     </span>
@@ -540,7 +545,7 @@ function ThemePicker() {
     <div class="fld">
       <span class="fld-l">Theme</span>
       {favs.length > 0 && <div class="th-group"><span class="fld-l small">★ Favourites</span><div class="themes">{favs.map(chip)}</div></div>}
-      <div class="th-group">{favs.length > 0 && <span class="fld-l small">All themes</span>}<div class="themes">{main.map(chip)}</div></div>
+      {THEME_GROUPS.map(g => { const l = main.filter(t => t[2] === g); return l.length > 0 && <div class="th-group" key={g}><span class="fld-l small">{g}{g === 'Late night' && <span class="muted"> easy on the eyes on a dark OLED screen</span>}</span><div class="themes">{l.map(chip)}</div></div>; })}
       <p class="muted small">Tap ☆ to keep a theme with your favourites at the top. Tap ↓ to move one you rarely use into the folder below.</p>
       {tucked.length > 0 && <details class="th-away" open={S.ui.themeAwayOpen} onToggle={e => { S.ui.themeAwayOpen = e.currentTarget.open; }}>
         <summary>Rarely used ({tucked.length})</summary>
@@ -583,10 +588,15 @@ export function SettingsDialog({ tab: first }) {
           </div>}
           <Check label="Names under buttons" hint="Shows a small caption under the binder and inspector buttons. Turn off for a tidier look once you know them." checked={pr.labels !== false} onChange={v => setPref('labels', v)} />
           <Field label="Typeface for your text"><Seg label="Typeface" value={pr.font} onChange={v => setPref('font', v)} options={[{ v: 'serif', label: 'Literata' }, { v: 'sans', label: 'Hanken Grotesk' }, { v: 'mono', label: 'Typewriter' }]} /></Field>
-          <Field label={`Text size: ${pr.size}px`}><input type="range" min="14" max="30" value={pr.size} onInput={e => setPref('size', +e.target.value)} /></Field>
-          <Field label={`Line spacing: ${pr.lh}`}><input type="range" min="1.3" max="2.3" step="0.05" value={pr.lh} onInput={e => setPref('lh', +e.target.value)} /></Field>
-          <Field label={`Space between paragraphs: ${(pr.gap ?? 0.85) === 0 ? 'none' : (pr.gap ?? 0.85).toFixed(2).replace(/0$/, '') + ' lines'}`} hint="Only how the page looks. To leave real space that also shows when you compile, press Enter on an empty line."><input type="range" min="0" max="2" step="0.05" value={pr.gap ?? 0.85} onInput={e => setPref('gap', +e.target.value)} /></Field>
-          <Field label={`Column width: ${pr.width}px`}><input type="range" min="440" max="1000" step="20" value={pr.width} onInput={e => setPref('width', +e.target.value)} /></Field>
+          <div class="page-set">
+            <Num slider label="Text size" value={pr.size} min={12} max={48} names={['Smaller text', 'Larger text']} onChange={v => setPref('size', v)} />
+            <Num slider label="Line spacing" value={pr.lh} min={1} max={3} step={0.05} digits={2} onChange={v => setPref('lh', v)} />
+            <Num slider label="Space between paragraphs" unit="lines" value={pr.gap ?? 0.85} min={0} max={3} step={0.05} digits={2} title="Only how the page looks. To leave real space that also shows when you compile, press Enter on an empty line." onChange={v => setPref('gap', v)} />
+            <Num slider label="Page width" unit="px" value={pr.fill ? Math.min(2000, innerWidth) : pr.width} min={320} max={2000} step={20} onChange={v => { S.prefs.fill = false; setPref('width', v); }} />
+            <Num slider label="Margins" unit="px" value={pr.side ?? 28} min={0} max={240} step={4} onChange={v => setPref('side', v)} />
+          </div>
+          <Check label="Fill the screen" hint="Lets the text use all the room between the side panels, less the margins. Only on this device." checked={!!pr.fill} onChange={v => setPref('fill', v)} />
+          <Check label="Swipe to open the side panels" hint="With a finger: swipe right across the page for the binder, left for the inspector. Swipe the other way to put one away." checked={pr.swipe !== false} onChange={v => setPref('swipe', v)} />
         </div>
       )}
       {tab === 'writing' && (
