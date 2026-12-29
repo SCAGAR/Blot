@@ -30,7 +30,7 @@ for (let i = 0; i < heads; i++) {
   pics += await page.locator('.guide .gb figure img').count();
 }
 check('every section opens and reads cleanly', heads >= 20 && !stray, stray);
-check('all nine pictures are used', pics === 9, String(pics));
+check('all eleven pictures are used', pics === 11, String(pics));
 await page.setViewportSize({ width: 390, height: 800 }); await wait(200);
 check('the guide fits a phone', await page.evaluate(() => { const g = document.querySelector('.guide'); return g.scrollWidth <= g.clientWidth + 1; }));
 await page.setViewportSize({ width: 1400, height: 875 }); await wait(200);

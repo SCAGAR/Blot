@@ -150,8 +150,34 @@ export const SECTIONS = [
     ['h', 'A whole chapter at once'],
     ['p', 'Tap a folder in the binder to see its scenes as **index cards**, or press the book button beside it for the **manuscript view**: all the scenes as one page. Tap any paragraph there to edit it.'],
   ]],
-  ['outline', 'Outline, versions and the board', [
-    ['p', '**Outline** in the binder has five views: Page, Outline, Board, Map and Cast.'],
+  ['plan', 'Plan a story: Story and Wall', [
+    ['p', 'Open **Outline** from the binder. Its four pages are looks at one plan: **Story** (write it), **Wall** (see it), **Outline** (the list) and **Cast** (who is where).'],
+    ['h', '1. Pour it out'],
+    ['p', 'On **Story**, write the whole thing as it comes to you, one line for each thing that happens. Enter starts a new line. You can also paste one in.'],
+    ['h', '2. Mark where things start'],
+    ['p', 'Tap the **+** between two lines and choose Arc, Sub-arc, Chapter or Scene, then name it. Everything under it belongs to it, until the next one. Mark the big things first and the small ones later; the order you do it in does not matter.'],
+    ['img', 'story', 'The Story page with an arc and its chapters marked.'],
+    ['ul', [
+      '**A stray line**: tap the dot beside it (Shift-tap picks a run), press **Send to…** and choose where it goes.',
+      '**A person**: select their name and press **Send to…** (Ctrl+L) to tie the words to them, or to add them to the wiki.',
+      '**⋯** on a mark opens it on the wall, starts writing it, or takes the mark off. Its lines stay.',
+      'Nothing goes into your manuscript until you choose **Start writing**.',
+    ]],
+    ['h', '3. See it on the Wall'],
+    ['p', 'The Wall builds itself from your marks, left to right: arcs across the top, chapters under them, and each line as a card. A coloured line follows every person or thing in your wiki through the chapters they are in (dashed: only talked about). **+ Name** adds someone.'],
+    ['img', 'wall', 'The Wall, with one moment lit up and the red string to what it leads to.'],
+    ['ul', [
+      '**Tie a string**: press it, then tap two cards. Use it for a clue and its answer, or a promise and what comes of it.',
+      'Tap a card, a chapter or a name to light up what it is tied to. Tap a tie in the box below to go to it, or its × to cut it.',
+      '**Arcs**, **Chapters** and **Everything** choose how much to show.',
+      'Drag a card to another chapter, or a chapter to another place. On a touch screen, press and hold first.',
+      'Undo, at the top, covers all of it.',
+    ]],
+    ['h', 'From the scene you are writing'],
+    ['p', 'The side panel’s **Details** tab has **In the outline**, under the synopsis: where the scene is, its lines, and what each is tied to. Tap a line to see it on the wall. **Use as synopsis** copies the lines into an empty synopsis.'],
+  ]],
+  ['outline', 'The outline list and scene versions', [
+    ['p', '**Outline** shows the same arcs, chapters and scenes as a list you can type in.'],
     ['img', 'outline', 'The outline with arcs, chapters and scenes.'],
     ['ul', [
       'Each row has a title and a line for what happens. Rows can be linked to folders and scenes in the binder.',
@@ -165,28 +191,16 @@ export const SECTIONS = [
     ['h', 'Several versions of a scene'],
     ['p', 'A scene can have alternates, shown as “v1 of 2”. The active one is in your book; the others are tagged **Alt** in the binder and left out of word counts and compile. Choose the active one from the row’s menu.'],
   ]],
-  ['plan', 'The plan page', [
-    ['p', 'The **Page** tab in the Outline is a blank page for the story as it comes to you: “and then… and then…”. Enter starts a new line, and a line starting with # is a heading.'],
-    ['h', 'Tie a line to the story'],
-    ['ul', [
-      '**One line**: click in it and press **Tie to…** (Ctrl+L, or right-click). Pick an arc, sub-arc, chapter or character.',
-      '**A few words**: select them first. They take the colour of what they are tied to.',
-      '**Several lines**: tap the dots on their left; Shift-tap picks a run.',
-      '**A new planned chapter from this line** adds a chapter to the outline and ties the line to it.',
-    ]],
-    ['p', 'Tied lines show with their chapter in the outline, on the board and in the inspector, and with a character on their wiki card. Tap a tag to open what it points at, or untie it.'],
-    ['p', '**Sort** lays every line out under the arcs, chapters and characters. Press and hold a line and drag it to tie it somewhere else.'],
-  ]],
-  ['cast', 'Wiki, cast and map', [
+  ['cast', 'Wiki and cast', [
     ['h', 'The wiki'],
     ['p', 'A page for every character, place and thing: a picture, quick facts, an article, and every scene they appear in. Select a name and press **To wiki**, or type **[[** in a scene. Add nicknames under **Also known as** and Blot finds those as well.'],
     ['p', 'Each character has a part in the story: main, side, recurring, background, or your own. Choose **Edit this list** in the dropdown to rename them or change their colours. Kinds of page work the same way, so you can add Technique or Sect.'],
     ['h', 'Who is in a scene'],
     ['p', 'The inspector’s **Wiki** tab lists the names in the open scene. Mark each one as **There** or **Mentioned only**.'],
-    ['h', 'Cast and Map'],
+    ['h', 'Cast'],
     ['p', '**Cast**, in the Outline, shows chapters across and characters down. Tall bars mean many scenes; dashed rings mean only mentioned.'],
     ['img', 'cast', 'The cast chart.'],
-    ['p', '**Map** shows the story from left to right, with a string for each character tied to the chapters they are in. Tap anything to light up what it is tied to. Pinch or use the buttons to zoom.'],
+    ['p', 'The **Wall** draws a line for each of them through the story, left to right.'],
   ]],
   ['boards', 'Card stacks and whiteboards', [
     ['p', 'The stack button at the foot of the binder adds either one to your Notes.'],
@@ -240,7 +254,7 @@ export const SECTIONS = [
     ['h', 'If you changed the same thing in two places'],
     ['ul', [
       '**A scene**: the newer copy stays, and the other goes to that scene’s History.',
-      '**The binder, outline and plan page**: both sets of changes are put together. If both changed the very same words, the other wording is added to your scratchpad.',
+      '**The binder, outline, Story page and strings**: both sets of changes are put together. If both changed the very same words, the other wording is added to your scratchpad.',
     ]],
     ['h', 'Send a copy once'],
     ['p', 'The share button at the foot of the binder sends the whole project as one zip through Quick Share or any app. On the other device, choose Blot in the share sheet. It arrives as a new project, so nothing there is overwritten. If Blot is not listed, reinstall it there from the browser menu.'],
@@ -278,9 +292,9 @@ export const SECTIONS = [
       ['Ctrl+P', 'Search and jump'], ['Ctrl+\\', 'Show or hide the binder'], ['Ctrl+Alt+N', 'New scene'],
       ['Ctrl+Shift+E', 'Switch between Writing and Editing'], ['Space', 'Float what is selected in the binder'], ['Esc', 'Close what is on top'],
     ]],
-    ['h', 'Outline and plan page'],
+    ['h', 'Outline and Story page'],
     ['keys', [
-      ['Tab, Shift+Tab', 'Move an outline row in or out'], ['Alt+Up, Alt+Down', 'Move an outline row'], ['Ctrl+L', 'Tie a plan line to something'],
+      ['Tab, Shift+Tab', 'Move an outline row in or out'], ['Alt+Up, Alt+Down', 'Move an outline row'], ['Ctrl+L', 'Send a story line somewhere'],
     ]],
   ]],
 ];

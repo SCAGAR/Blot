@@ -264,7 +264,7 @@ export function WikiTab({ n }) {
         <Field label="Also known as" hint="Nicknames, titles, short forms. Separate with commas."><LiveInput class="field" value={(n.aliases || []).join(', ')} onCommit={v => setMeta(n.id, { aliases: v.split(',').map(x => x.trim()).filter(Boolean) })} /></Field>
         <Facts n={n} />
         <button class="btn" onClick={() => openWikiPage(n.id)}><Icon n="book" /><span>Open the wiki page</span></button>
-        <PlanLines target={{ t: 'wiki', id: n.id }} label={n.kind === 'Character' ? 'Their story on the plan page' : 'On the plan page'} />
+        <PlanLines target={{ t: 'wiki', id: n.id }} label="On the Story page" />
         <Appears id={n.id} />
       </div>
     );

@@ -61,10 +61,10 @@ const nb = await ev(({ A }) => { const n = __blot.S.p.nodes; return n[A].childre
 check('Add a sub-arc makes a sub-arc folder inside the arc, named as typed', nb.includes('Second sub:subarc'), nb.join());
 rows = await rowsNow();
 check('…shown after the first sub-arc', rows.join() === '1:Big arc,2:One,1s:Sub arc,2:Three,2:Two,1s:Second sub', rows.join());
-// board: sub-arc columns say what they belong to
-await page.click('.th-pick button:has-text("Board")');
+// the wall: a sub-arc's band says what it belongs to
+await page.click('.th-pick button:has-text("Wall")');
 await wait(300);
-check('on the board, a sub-arc column says which arc it is in', await page.locator('.sb-col.sub .sb-in:has-text("Sub-arc of Big arc")').count() === 2);
+check('on the wall, a sub-arc says which arc it is in', await page.locator('.w-band:has-text("Big arc › ")').count() === 2);
 // outline as a plan only: chapters without rows can still be put in an arc
 await ev(() => { const { S, story, store } = __blot; S.p.followOutline = false; const r = S.p.rows.find(x => x.link && S.p.nodes[x.link].title === 'Two'); S.p.rows.splice(S.p.rows.indexOf(r), 1); S.p.rows.push(story.newRow(1, 'Plan arc')); store.touch(); });
 await ev(({ c2 }) => { const { S, story } = __blot; story; const arc = S.p.rows.find(r => r.text === 'Plan arc'); window.__put = [arc.id, c2]; }, ids);

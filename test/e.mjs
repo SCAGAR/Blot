@@ -75,23 +75,20 @@ check('restore removes the trash copy', await ev(async () => { const d = await (
 await page.click('.b-tools button[title="Outline"]');
 await page.click('.ol-foot button:has-text("Add arcs from a template")');
 await page.click('.menu button:has-text("Three acts")');
-await page.click('.dialog .seg button:has-text("Board")');
+await ev(() => { const { S, story, store } = __blot; S.p.rows.splice(S.p.rows.indexOf(S.p.rows.filter(r => r.level === 1)[1]) + 1, 0, story.newRow(2, 'The gate opens.')); store.touch(); });
+await page.click('.dialog .seg button:has-text("Wall")');
 await wait(200);
-check('template creates three act columns', await page.locator('.sb-col').count() === 3);
-await page.click('.sb-col >> nth=1 >> button:has-text("+ Add a chapter")');
-await page.keyboard.type('The gate opens.');
-await wait(150);
-check('a chapter planned on the board waits, not written yet', await page.locator('.sb-col >> nth=1 >> .sb-card.loose').count() === 1);
-// drag Chapter 2 onto the second act's column
-const card = await page.locator('.sb-card:has(.chip:has-text("Chapter 2")) header').boundingBox();
-const col = await page.locator('.sb-col >> nth=1').boundingBox();
+check('template creates three arcs on the wall', await page.locator('.w-band').count() === 3);
+check('a planned chapter waits on the wall, not written yet', await page.locator('.w-card.head.plan:has-text("The gate opens.")').count() === 1);
+// drag Chapter 2 to just after the planned one, in the second arc
+const card = await page.locator('.w-card.head[data-ch]').nth(1).boundingBox();
+const col = await page.locator('.w-card.head.plan').boundingBox();
 await page.mouse.move(card.x + 20, card.y + 10); await page.mouse.down();
 await page.mouse.move(card.x + 30, card.y + 20, { steps: 3 });
-await page.mouse.move(col.x + 60, col.y + col.height - 30, { steps: 8 });
+await page.mouse.move(col.x + col.width - 20, col.y + 20, { steps: 8 });
 await page.mouse.up(); await wait(250);
 const order = await ev(() => { const p = __blot.S.p; let act = -1; return p.rows.map(r => { if (r.level === 1) act++; return r.level === 2 ? act + ':' + (r.link ? p.nodes[r.link].title : r.text) : null; }).filter(Boolean).join(', '); });
-check('dragging a chapter card moves it to that act', order === '0:Chapter 1, 1:The gate opens., 1:Chapter 2', order);
-check('story shape bar drawn', await page.locator('.shape div').count() === 2);
+check('dragging a chapter on the wall moves it to that arc', order === '0:Chapter 1, 1:The gate opens., 1:Chapter 2', order);
 await page.screenshot({ path: 'test/outline.png' });
 await page.click('.d-head button[title="Close"]');
 check('binder shows acts', await page.locator('.row.act').count() === 3 && await page.locator('.row.ghost').count() === 1);

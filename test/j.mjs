@@ -39,15 +39,13 @@ await page.keyboard.press('Alt+ArrowUp');
 await wait(200);
 let ms = await ev(() => __blot.S.p.nodes.manuscript.children.map(c => __blot.S.p.nodes[c].title));
 check('manuscript order follows the outline', JSON.stringify(ms) === JSON.stringify(['Chapter 1', 'Chapter 3', 'Chapter 2']), JSON.stringify(ms));
-// board shows the same
-await page.click('.dialog .seg button:has-text("Board")');
+// the wall shows the same
+await page.click('.dialog .seg button:has-text("Wall")');
 await wait(200);
-const cards = await page.locator('.sb-card').count();
-check('board shows every chapter row, planned ones too', cards === 4, String(cards));
-check('board card for planned chapter offers Start writing', await page.locator('.sb-card.loose .chip.add').count() === 1);
-await page.click('.dialog .seg button:has-text("Map")');
-await wait(200);
-check('map shows written and planned chapters on the timeline', await page.locator('.map-node.ch').count() === 3 && await page.locator('.map-node.plan').count() === 1, [await page.locator('.map-node.ch').count(), await page.locator('.map-node.plan').count()].join());
+const cards = await page.locator('.w-card.head[data-ch]').count();
+check('the wall shows every chapter row, planned ones too', cards === 4 && await page.locator('.w-card.head.plan').count() === 1, String(cards));
+await page.click('.w-card.head.plan'); await wait(150);
+check('a planned chapter on the wall offers Start writing', await page.locator('.wall-sel button:has-text("Start writing it")').count() === 1);
 await page.click('.dialog .seg button:has-text("Outline")');
 await wait(150);
 // start writing the planned chapter

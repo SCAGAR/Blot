@@ -17,6 +17,8 @@ export async function open(opts = {}) {
   await page.goto('http://localhost:8123/');
   await page.waitForSelector('.app', { timeout: 15000 }).catch(async e => { console.log('BOOT FAILED. body:', (await page.evaluate(() => document.body.innerText)).slice(0, 300), '| errs:', errs.join(' ; ')); throw e; });
   await page.waitForTimeout(300);
+  // most tests work on the typed rows; test/story.mjs checks that the Outline opens on the Story page
+  if (!opts.fresh) await page.evaluate(() => { __blot.S.ui.olview = 'outline'; });
   return { browser, ctx, page, errs };
 }
 let fails = 0;

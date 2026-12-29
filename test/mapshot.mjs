@@ -21,13 +21,13 @@ await page.evaluate(() => {
   store.touch();
 });
 await page.click('.b-tools button[title="Outline"]');
-await page.click('.dialog .seg button:has-text("Map")');
+await page.click('.dialog .seg button:has-text("Wall")');
 await page.waitForTimeout(500);
 await page.screenshot({ path: 'test/map-demo.png' });
-await page.click('.map-node.ch >> nth=4');
+await page.click('.w-card.head[data-ch] >> nth=4');
 await page.waitForTimeout(250);
 await page.screenshot({ path: 'test/map-demo-sel.png' });
-await page.click('.dialog .seg button:has-text("Board")');
+await page.click('.wall-bar .seg button:has-text("Arcs")');
 await page.waitForTimeout(300);
 await page.screenshot({ path: 'test/board-demo.png' });
 await browser.close();

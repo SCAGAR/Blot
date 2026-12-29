@@ -107,6 +107,7 @@ check('words typed after the split are kept when it is undone', await ev(id => _
 
 // ---------- arcs, not acts ----------
 await page.click('.b-tools button[title="Outline"]'); await wait(400);
+await page.click('.dialog .seg button:has-text("Outline")'); await wait(200);
 const olText = await page.locator('.dialog').innerText();
 check('the outline talks about arcs', /\b0 arcs, 1 chapter\b/.test(olText) && !/\bacts?\b/i.test(olText.replace(/Three acts/g, '')), olText.slice(0, 400));
 await page.keyboard.press('Escape');

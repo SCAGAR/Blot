@@ -89,6 +89,16 @@ export function mentionsIn(docId) {
   docCache.set(docId, { text, sig, hits });
   return hits;
 }
+// the wiki entries named in a line of the plan: Set of ids
+const lineNames = new Map();
+export function textEntries(text) {
+  const { rx, map, sig } = matcher();
+  if (!rx || !text) return new Set();
+  if (lineNames.sig !== sig || lineNames.size > 5000) { lineNames.clear(); lineNames.sig = sig; }
+  let out = lineNames.get(text);
+  if (!out) lineNames.set(text, (out = new Set([...text.matchAll(rx)].map(m => map.get(m[1])))));
+  return out;
+}
 // entries in a scene with counts: [{ entry, n, from, to }]
 export function entriesIn(docId) {
   const by = new Map();

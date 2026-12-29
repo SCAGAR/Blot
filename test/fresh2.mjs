@@ -127,22 +127,22 @@ check('an old copy of a removed session does not come back', !loc.includes('s1:'
 check('an older copy does not undo an edit', loc.includes('s2:25'), loc);
 check('a session made on the other device still arrives', loc.includes('s3:'), loc);
 
-// ---------- 8: a long map draws only what is on screen ----------
+// ---------- 8: the wall on a long book ----------
 await ev(() => {
   const { store, S } = __blot;
   const names = Array.from({ length: 12 }, (_, i) => 'Hero' + String.fromCharCode(65 + i));
   for (const n of names) { const id = store.addNode('notes', 'doc', { title: n }); S.p.nodes[id].kind = 'Character'; }
   for (let c = 1; c <= 200; c++) { const ch = store.addNode('manuscript', 'folder', { title: 'Long ' + c }); store.addNode(ch, 'doc', { title: 'S', text: names.filter((_, i) => (c + i) % 3 === 0).join(' and ') + ' walked.' }); }
-  store.touch(); S.ui.olview = 'map'; S.ui.mapStep = 86; store.openDialog('outline');
+  store.touch(); S.ui.olview = 'wall'; store.openDialog('outline');
 });
 await wait(600);
 const total = await ev(() => __blot.store.chaptersIn().length);
-const drawn = await page.locator('.map-node.ch').count();
-check('a long timeline draws only the chapters near the screen', drawn > 5 && drawn < total / 2, `${drawn} of ${total}`);
-await page.locator('.map-wrap').evaluate(el => { el.scrollLeft = el.scrollWidth; });
-await wait(400);
-const lastShown = await page.locator('.map-node.ch', { hasText: String(total) }).count();
-check('scrolling to the end draws the last chapters', lastShown >= 1, String(lastShown));
+await page.locator('.wall-wrap').evaluate(el => { el.scrollLeft = el.scrollWidth; });
+await wait(200);
+const seen = await page.locator('.w-card.head[data-ch]').last().boundingBox();
+check('a long book’s last chapter is at the end of the wall', seen && seen.x > 0 && seen.x < 1400 && await page.locator('.w-card.head[data-ch]').count() === total, JSON.stringify(seen));
+const ms = await ev(async () => { const t = performance.now(); document.querySelectorAll('.w-card.head[data-ch]')[205 - 5].click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); return Math.round(performance.now() - t); });
+check('a tap on a 200-chapter wall answers quickly', ms < 300, ms + ' ms');
 await page.keyboard.press('Escape');
 console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'no page errors');
 await browser.close();

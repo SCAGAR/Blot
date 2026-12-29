@@ -75,13 +75,15 @@ Blot treats the folder that holds your scenes as the chapter. Folders above it (
 - The outline has a row for every chapter. Moving a chapter row moves the chapter in the binder, into the part of the chapter it now follows. "Add acts from my folders" makes an act for each section.
 - In a book with parts, the binder keeps your folders, and chapters you have planned but not written wait after the chapter they follow.
 
-## Outline: Outline, Board and Map
+## Outline: Story, Wall, Outline and Cast
+One plan, four looks at it:
 
-All three show the same rows, so a change in one shows in the others straight away.
+- **Story:** write the story as it comes, one line for each thing that happens. Tap a + where an arc, sub-arc, chapter or scene starts; everything under it belongs to it until the next one. "Send to…" moves stray lines.
+- **Wall:** the same from left to right. Arcs across the top, chapters in order, each line a card, a coloured line for every wiki entry through the chapters it is in, and red strings you tie between any two cards.
+- **Outline:** the arcs, chapters and scenes as typed rows. With "The manuscript follows the outline" on, the binder keeps the same chapter order.
+- **Cast:** who is in each chapter, and how much of it.
 
-- **Outline:** the typed plan described above. Undo and Redo (Ctrl+Z, Ctrl+Shift+Z, or the arrows at the top) take back any change, including a deleted row and the chapter it sent to the Trash.
-- **Board:** one column per act with a card per chapter, its plan and its beats. Drag cards between columns or reorder them; "+ Add a chapter" plans a new one.
-- **Map:** chapter plans run across the top as a storyboard framed by act, with lines down to the chapters they stand for and from each chapter to the wiki entries that appear in it. Tap anything to light up what it connects to; tap it again to open it.
+Planned chapters are not in the manuscript until you choose "Start writing".
 
 ## Bring in existing chapters
 

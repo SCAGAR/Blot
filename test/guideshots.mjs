@@ -82,12 +82,25 @@ await wait(300);
 check('the outline has its arc and scenes', await page.locator('.dialog .orow').count() >= 9);
 await shot('outline');
 await page.click('.dialog .seg button:has-text("Cast")'); await wait(500); await shot('cast');
+await page.evaluate(() => {
+  const { S, store } = __blot, ch = S.p.rows.filter(r => r.level === 2), L = (id, text, r) => ({ id, text, links: [], at: r.id });
+  S.p.plan = { lines: [L('a', 'Kael comes to the Gate before dawn', ch[0]), L('b', 'Mira is already there, and should not know the way', ch[0]), L('c', 'She gives Kael the key', ch[0]), L('d', 'They leave the valley with Oren behind them', ch[1]), L('e', 'Oren sees the key at the inn', ch[1]), L('f', 'Kael turns the key in the Gate', ch[2]), L('g', 'Oren was the one who locked it', ch[2])],
+    strings: [{ id: 'x', a: 'c', b: 'f' }, { id: 'y', a: 'b', b: 'g' }] };
+  store.touch();
+});
+await page.click('.dialog .seg button:has-text("Story")'); await wait(400);
+check('the Story page has its marks', await page.locator('.st-mark.k2').count() === 3);
+await shot('story');
+await page.click('.dialog .seg button:has-text("Wall")'); await wait(400);
+await page.click('.w-card[data-line] >> nth=1'); await wait(300);
+check('the wall lights up a string', await page.locator('.w-string:not(.dim)').count() === 1);
+await shot('wall');
 await page.keyboard.press('Escape'); await wait(300);
 await page.click('.b-tools button[title="Writing stats"]'); await wait(400); await shot('stats');
 await page.keyboard.press('Escape'); await wait(300);
 await page.evaluate(id => { const { S, store } = __blot; S.ui.side = id; S.view = 'side'; store.emit(); document.activeElement?.blur(); }, ids.s2);
 await wait(600); await shot('split');
-check('all nine pictures', Object.keys(pics).length === 9, Object.keys(pics).join());
+check('all eleven pictures', Object.keys(pics).length === 11, Object.keys(pics).join());
 if (save) fs.writeFileSync('src/guideimgs.js', '// made by test/guideshots.mjs\nexport const GUIDE_IMGS = {\n' + Object.entries(pics).map(([k, v]) => `  ${k}: '${v}',\n`).join('') + '};\n');
 if (process.env.SHOT) for (const [k, v] of Object.entries(pics)) fs.writeFileSync(`${process.env.SHOT}/g-${k}.webp`, Buffer.from(v.split(',')[1], 'base64'));
 console.log(errs.join('\n'));

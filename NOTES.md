@@ -218,3 +218,13 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 
 - `test/phone.mjs` opens every window and inspector tab at 360 and 412 px and fails on a squashed box or a control past the edge. Add new windows to it. The release table is left out: it scrolls sideways on purpose.
 - The phone rules sit together at the end of `styles.css`. The wiki bug came from an old phone rule being overridden by a later one for every size.
+
+## 2026.12.29c: Story page and Wall
+
+- `plan.jsx` is the Story page. A mark is an outline row (`p.rows`); a line belongs to a row through `line.at` (row id, or '' for not placed). Lines without `at` come from older versions: their first arc or chapter link is their place. There is no second order to keep in step: the page shows rows in outline order, and each row's lines in `plan.lines` order.
+- `markStart` splits a group of lines at a line. It never moves written scenes out of their chapter, and a new project's single empty chapter is reused.
+- If a row is deleted its lines go back to "Not placed yet"; nothing is lost.
+- Strings are `p.plan.strings` (`{ id, a, b }`, ids of lines or rows). They sync and merge with the plan, and the outline's undo covers them.
+- `wall.jsx` is the Wall. String ends are measured from the cards after each draw. `openWall(id)` opens it on one card.
+- Board, Map and Sort are gone. `PlanBox` is "In the outline" in the side panel.
+- `test/story.mjs` covers all of this. Other tests start on the typed rows (`lib.mjs`); pass `fresh: true` to `open` to get the real default.

@@ -143,11 +143,10 @@ check('a new theme applies', await ev(() => document.documentElement.dataset.the
 check('the themes are sorted into groups', (await page.locator('.th-group').allInnerTexts()).filter(t => /^(Light|Dark|Late night|For fun)/.test(t)).length === 4);
 await page.keyboard.press('Escape'); await wait(150);
 
-// ---------- 7: map zoom ----------
-await ev(() => { __blot.S.ui.olview = 'map'; __blot.store.openDialog('outline'); }); await wait(300);
-const s0 = await ev(() => __blot.S.ui.mapStep || 86);
-await page.click('.map-zoom button[title="Zoom in"]'); await wait(150);
-check('the map zooms in along the timeline', await ev(() => __blot.S.ui.mapStep) > s0);
+// ---------- 7: how much the wall shows ----------
+await ev(() => { __blot.S.ui.olview = 'wall'; __blot.store.openDialog('outline'); }); await wait(300);
+await page.click('.wall-bar .seg button:has-text("Chapters")'); await wait(150);
+check('the wall can show only the chapters', await page.locator('.w-card[data-line]').count() === 0 && await page.locator('.w-card.head').count() > 0);
 await page.keyboard.press('Escape'); await wait(150);
 
 // ---------- 10: an editing session paused for writing survives a reload ----------

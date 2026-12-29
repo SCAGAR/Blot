@@ -23,10 +23,10 @@ import { syncNow, backupNow, shareProject } from './sync.js';
 import { pickAndImportFiles, pickAndImportFolder } from './convert.js';
 import { OutlinePanel } from './outline.jsx';
 import { OutlineDialog, WikiDialog, WikiTab, WikiCard, openWikiPage, ReplaceDialog, DiffView, PopOut, WikiListsEditor } from './story.jsx';
-import { PlanLines } from './plan.jsx';
+import { PlanBox } from './plan.jsx';
 import { Reader, openReader } from './reader.jsx';
 import { runTidy, tidyCount, scopeIds } from './tidy.js';
-import { partOf, partById, actColor, mentionsIn, beatsFor, chapterPart, rowColor, moveChapterRow, startWriting, written, acts, subtreeEnd, wikiEntries, createEntry, newRow, kindsList, findEntry } from './story.js';
+import { partById, actColor, mentionsIn, chapterPart, rowColor, moveChapterRow, startWriting, written, subtreeEnd, wikiEntries, createEntry, newRow, kindsList, findEntry } from './story.js';
 
 const narrow = () => matchMedia('(max-width: 900px)').matches;
 function addBoard(type, parentId) {
@@ -1088,17 +1088,7 @@ function InfoTab({ n }) {
     <div class="form">
       <Field label="Title"><LiveInput key={id + ':title'} class="field" value={n.title} onCommit={v => v.trim() && setMeta(id, { title: v.trim() })} /></Field>
       <Field label="Synopsis"><LiveInput multiline key={id + ':syn'} class="field" rows={4} value={n.synopsis || ''} placeholder="What happens here, in a line or two" onCommit={v => setMeta(id, { synopsis: v })} /></Field>
-      {rootOf(id) === 'manuscript' && beatsFor(id).length > 0 && (
-        <div class="fld">
-          <span class="fld-l">In the outline</span>
-          {beatsFor(id).map(b => (
-            <button key={b.id} class={`i-beat ${b.done ? 'done' : ''}`} style={`--pc:${rowColor(b)}`} onClick={() => { S.ui.olview = 'outline'; S.ui.focusRow = { id: b.id }; openDialog('outline'); }} title="Open in the outline">
-              <i /><span>{b.text || (b.level === 2 ? 'Chapter row (no plan written)' : 'Empty row')}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {rootOf(id) === 'manuscript' && <PlanLines target={[{ t: 'node', id: chapterOf(id) || id }, ...(p.rows || []).filter(r => r.folder === id).map(r => ({ t: 'row', id: r.id }))]} />}
+      {rootOf(id) === 'manuscript' && <PlanBox id={id} />}
       <Field label="Status">
         <select class="field" value={n.status || ''} onChange={e => setMeta(id, { status: e.target.value })}>
           {withCurrent([['', 'None'], ...p.settings.statuses.map(s => [s.name, s.name])], n.status).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -1113,16 +1103,6 @@ function InfoTab({ n }) {
         <LiveInput key={id + ':pov'} class="field" list="povs" value={n.pov || ''} placeholder="Whose head are we in?" onCommit={v => setMeta(id, { pov: v.trim() })} />
         <datalist id="povs">{povs.map(v => <option key={v} value={v} />)}</datalist>
       </Field>
-      {rootOf(id) === 'manuscript' && acts().length > 0 && (() => {
-        const pt = partById(partOf(id));
-        return (
-          <div class="fld">
-            <span class="fld-l">Outline part</span>
-            {pt ? <span class="i-part" style={`--pc:${actColor(pt)}`}><i />{pt.text || 'Untitled arc'}{pt.notes ? <small>{pt.notes}</small> : null}</span>
-              : <span class="fld-h">Not under an arc in the outline yet.</span>}
-          </div>
-        );
-      })()}
       {rootOf(id) === 'manuscript' && <Check label="Include when compiling" checked={n.include !== false} onChange={v => setMeta(id, { include: v })} />}
       <p class="muted small">{n.type === 'doc' ? `${fmtNum(n.wc)} words. ` : `${docsUnder(id).length} scenes, ${fmtNum(wcOf(id))} words. `}Last changed {fmtTime(n.tmod || n.mod)}.</p>
     </div>

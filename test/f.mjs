@@ -19,20 +19,19 @@ await page.click('.b-tools button[title="Outline"]');
 await page.click('.ol-foot button:has-text("Add arcs from a template")');
 await page.click('.menu button:has-text("Three acts")');
 await ev(() => { const p = __blot.S.p; const a = p.rows.filter(r => r.level === 1), c = p.rows.filter(r => r.level === 2); p.rows = [a[0], c[0], c[1], c[2], a[1], c[3], c[4], a[2], c[5], c[6]]; __blot.store.touch(); });
-await page.click('.dialog .seg button:has-text("Map")');
+await page.click('.dialog .seg button:has-text("Wall")');
 await wait(400);
-check('map draws chapters on a timeline, the cast, and their strings', await page.locator('.map-node.ch').count() === 7 && await page.locator('.map-node.wk').count() === 4 && await page.locator('.map-edges .thread').count() === 4 && await page.locator('.map-edges .peg').count() >= 8, [await page.locator('.map-node.ch').count(), await page.locator('.map-node.wk').count(), await page.locator('.map-edges .thread').count(), await page.locator('.map-edges .peg').count()].join());
-const xs = await page.$$eval('.map-node.ch', els => els.map(e => e.getBoundingClientRect().left));
+const heads = await page.locator('.w-card.head[data-ch]').count(), names = await page.locator('.w-name').count(), pegs = await page.locator('.w-peg').count();
+check('the wall draws the chapters, the cast, and a line for each of them', heads === 7 && names === 4 && pegs >= 8, [heads, names, pegs].join());
+const xs = await page.$$eval('.w-card.head[data-ch]', els => els.map(e => e.getBoundingClientRect().left));
 check('chapters run left to right in order', xs.every((x, i) => !i || x > xs[i - 1]), xs.join());
-const sides = await page.$$eval('.map-node.wk', els => els.map(e => e.classList.contains('up') ? 'up' : 'down'));
-check('characters hang above the line, places below', sides.filter(x => x === 'up').length === 3 && sides.filter(x => x === 'down').length === 1, sides.join());
 await page.screenshot({ path: 'test/threads.png' });
-await page.click('.map-node.ch >> nth=2');
+await page.click('.w-card.head[data-ch] >> nth=2');
 await wait(150);
-check('tapping a chapter lights up its connections', await page.locator('.map.lit').count() === 1 && await page.locator('.map-node.wk.on').count() > 0 && await page.locator('.map-node.ch.sel').count() === 1);
-await page.click('.map-node.ch >> nth=2');
+check('tapping a chapter lights up who is in it', await page.locator('.wall-stage.lit').count() === 1 && await page.locator('.w-name.on').count() > 0 && await page.locator('.w-card.head.sel').count() === 1);
+await page.click('.wall-sel button:has-text("Open the chapter")');
 await wait(200);
-check('tapping a node opens that chapter', await ev(() => __blot.S.p.nodes[__blot.S.sel].title) === 'Chapter 3');
+check('and opens it', await ev(() => __blot.S.p.nodes[__blot.S.sel].title) === 'Chapter 3');
 
 // pause
 await page.click('.row:has-text("Scene 1") >> nth=0');
