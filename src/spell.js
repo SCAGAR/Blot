@@ -38,10 +38,12 @@ export function inDictionary(w) {
   const cs = custom(), l = w.toLowerCase().replace(/’/g, "'");
   return cs.has(w) || cs.has(l) || cs.has(l.replace(/'s$/, ''));
 }
-// [{ from, to, word }]
-export function misspellings(text) {
+// how a word is remembered when you ignore it in one scene: any capitals, with or without 's
+export const ignoreWord = w => w.toLowerCase().replace(/’/g, "'").replace(/'s$/, '');
+// [{ from, to, word }]; skip: the words ignored in this scene
+export function misspellings(text, skip = []) {
   if (!words) return [];
-  const cs = custom();
+  const cs = custom(), ign = new Set(skip);
   const src = maskMarkup(text);
   const toks = [];
   const rx = /[\p{L}]+(?:['’][\p{L}]+)*['’]?/gu;
@@ -58,7 +60,7 @@ export function misspellings(text) {
   for (const t of toks) {
     if (t.w.length < 2 || t.w === t.w.toUpperCase()) continue;
     if (t.cap && (!t.start || names.has(t.w))) continue;
-    if (!known(t.w, cs)) out.push({ from: t.from, to: t.to, word: t.w });
+    if (!known(t.w, cs) && !(ign.size && ign.has(ignoreWord(t.w)))) out.push({ from: t.from, to: t.to, word: t.w });
   }
   return out;
 }

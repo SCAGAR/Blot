@@ -725,7 +725,7 @@ export function duplicateNode(id) {
   const n = N(id);
   if (!n || n.type !== 'doc') return;
   const par = N(n.parent);
-  const nid = addNode(n.parent, 'doc', { title: n.title + ' copy', text: S.texts[id], meta: { synopsis: n.synopsis, status: n.status, label: n.label, pov: n.pov, notes: n.notes } }, par.children.indexOf(id) + 1);
+  const nid = addNode(n.parent, 'doc', { title: n.title + ' copy', text: S.texts[id], meta: { synopsis: n.synopsis, status: n.status, label: n.label, pov: n.pov, notes: n.notes, ...(n.spellIgnore?.length ? { spellIgnore: [...n.spellIgnore] } : {}) } }, par.children.indexOf(id) + 1);
   select(nid);
 }
 

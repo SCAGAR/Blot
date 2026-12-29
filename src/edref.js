@@ -5,7 +5,7 @@ import { analyze } from './lens.js';
 import { mentionsIn, castOf } from './story.js';
 import { misspellings, spellReady, loadSpell, inDictionary } from './spell.js';
 import { on, touch } from './store.js';
-import { addWords } from './spell.js';
+import { addWords, ignoreWord } from './spell.js';
 
 export const ed = { api: null, id: null, pending: null };
 
@@ -141,7 +141,7 @@ export function markExtra(api, docId) {
   if (!api || !docId || api.plain) return;
   const ranges = [];
   if (S.prefs.wikiMarks !== false) { const cm = castOf(docId); for (const h of mentionsIn(docId)) ranges.push({ kind: 'wiki', from: h.from, to: h.to, wid: h.id, mention: cm.get(h.id) === 'm' }); }
-  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) for (const m of misspellings(api.text())) ranges.push({ kind: 'spell', from: m.from, to: m.to, msg: 'Not in the dictionary' }); }
+  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) for (const m of misspellings(api.text(), N(docId)?.spellIgnore)) ranges.push({ kind: 'spell', from: m.from, to: m.to, msg: 'Not in the dictionary' }); }
   api.setLens(ranges);
 }
 // remove a highlight and its note, keeping the text
@@ -187,7 +187,7 @@ export function keepGrammar(text, list) {
     if (g.type !== 'spell') return true;
     const w = text.slice(g.from, g.to).trim();
     if (!w || /\s/.test(w)) return true;
-    if (inDictionary(w)) return false;
+    if (inDictionary(w) || N(ed.id)?.spellIgnore?.includes(ignoreWord(w))) return false;
     if (flagged && /^\p{Lu}/u.test(w) && !flagged.has(g.from)) return false;
     return true;
   });
@@ -199,6 +199,20 @@ export function refilterGrammar() {
   if (!g.length) return;
   const keep = keepGrammar(api.text(), g);
   if (keep.length !== g.length) { api.setGrammar(keep); emit(); }
+}
+// stop flagging a word in one scene only; the dictionary is left alone
+export function spellIgnore(id, word) {
+  const n = N(id), w = ignoreWord(word);
+  if (!n || (n.spellIgnore || []).includes(w)) return;
+  setMeta(id, { spellIgnore: [...(n.spellIgnore || []), w] });
+  runLens(); refilterGrammar();
+  toast(`“${word}” is ignored in this scene.`, { action: { label: 'Undo', fn: () => spellUnignore(id, w) } });
+}
+export function spellUnignore(id, w) {
+  const n = N(id);
+  if (!n) return;
+  setMeta(id, { spellIgnore: (n.spellIgnore || []).filter(x => x !== w) });
+  runLens();
 }
 export function addToDictionary(word) { addWords([word]); touch(); runLens(); refilterGrammar(); }
 // While you type, the sentence you are in is left alone: no red spelling, slips or lens marks there until you
@@ -226,7 +240,7 @@ export function runLens() {
   if (api.view?.composing) { lensSoon(); return; } // never redraw marks while the keyboard is mid-word
   const cm = ed.id ? castOf(ed.id) : null;
   const wiki = S.prefs.wikiMarks !== false && ed.id ? mentionsIn(ed.id).map(h => ({ kind: 'wiki', from: h.from, to: h.to, wid: h.id, mention: cm.get(h.id) === 'm' })) : [];
-  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) { lensInfo.spell = misspellings(api.text()); for (const m of lensInfo.spell) wiki.push({ kind: 'spell', from: m.from, to: m.to, msg: 'Not in the dictionary' }); } } else lensInfo.spell = [];
+  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) { lensInfo.spell = misspellings(api.text(), N(ed.id)?.spellIgnore); for (const m of lensInfo.spell) wiki.push({ kind: 'spell', from: m.from, to: m.to, msg: 'Not in the dictionary' }); } } else lensInfo.spell = [];
   if (!S.prefs.lensOn) {
     lensInfo.ranges = [];
     api.setLens(holdBack(api, wiki));
@@ -263,7 +277,7 @@ export function splitScene() {
   const before = t.slice(0, pos).replace(/(^|\n)[ \t]*(?:\*\s?\*\s?\*|-{3,}|_{3,}|#)[ \t]*$/, '$1').replace(/\s+$/, '');
   const after = t.slice(pos).replace(/^\s+/, '');
   const at = N(n.parent).children.indexOf(id) + 1;
-  const nid = addNode(n.parent, 'doc', { text: after }, at);
+  const nid = addNode(n.parent, 'doc', { text: after, ...(n.spellIgnore?.length ? { meta: { spellIgnore: [...n.spellIgnore] } } : {}) }, at);
   if (!nid) return;
   if (before !== t) setText(id, before, 'tool');
   ed.pending = { id: nid, from: 0, to: 0 };

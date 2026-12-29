@@ -238,3 +238,4 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 
 - On Android the tap that dismissed the native list of a `<select>` also reached the page and opened it again. `picker.js` stops the native list for every select (preventDefault on mousedown) and draws its own, which toggles on click. The `<select>` stays, holds the value and gets a normal `change` event, so nothing else had to change.
 - A tap on a label does not open the list, a tap beside a window closes only the list, and Back and Esc close the list first.
+- Ignore for misspelled words: `node.spellIgnore` holds the words (lower case, without 's) for one scene. The online checker leaves them out too.

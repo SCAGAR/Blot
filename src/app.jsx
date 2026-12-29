@@ -9,7 +9,7 @@ import {
   passTouch, passDone, passProgress, sceneProgress, listSnaps, addSnap, restoreSnap, touch,
 } from './store.js';
 import { makeEditor, makePlain } from './editor.js';
-import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
+import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, spellIgnore, spellUnignore, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
 import { suggest, addWords } from './spell.js';
 import { closePicker, pickerOpen } from './picker.js';
 import { Icon, Blot, Btn, Seg, Dialog, ModalHost, Toasts, MenuHost, openMenu, beginDrag, isDragging, touchLike, pointerKind, keepFocus, useStore, Field, Check, LiveInput, Num } from './ui.jsx';
@@ -378,7 +378,7 @@ function editorMenu(e, api, docId, main, fromButton) {
   if (sp) {
     items.push({ head: `“${sp.word}” is not in the dictionary` });
     for (const sg of suggest(sp.word).slice(0, 4)) items.push({ label: sg, icon: 'check', fn: back(() => { api.replace(sp.from, sp.to, sg); emit(); }) });
-    items.push({ label: `Add “${sp.word}” to the dictionary`, icon: 'plus', fn: () => addToDictionary(sp.word) }, '-');
+    items.push({ label: `Ignore “${sp.word}” in this scene`, icon: 'eye', fn: back(() => spellIgnore(docId, sp.word)) }, { label: `Add “${sp.word}” to the dictionary`, icon: 'plus', fn: () => addToDictionary(sp.word) }, '-');
   }
   // prose lens flags under the cursor: keep this one as written
   const lz = main && pos != null ? lensInfo.ranges.filter(r => r.from <= pos && pos <= r.to) : [];
@@ -1298,8 +1298,12 @@ function CheckTab({ n }) {
         {[...new Map(lensInfo.spell.map(m => [m.word, m])).values()].slice(0, 25).map(m => (
           <div class="gram-item" key={m.word}>
             <button class="m-main" onClick={() => ed.api.goto(m.from, m.to)}><b>{m.word}</b></button>
-            <div class="reps">{suggest(m.word).slice(0, 4).map(sg => <button key={sg} class="tag" onClick={() => { ed.api.replace(m.from, m.to, sg); emit(); }}>{sg}</button>)}<button class="tag on" onClick={() => addToDictionary(m.word)}>Add to dictionary</button></div>
+            <div class="reps">{suggest(m.word).slice(0, 4).map(sg => <button key={sg} class="tag" onClick={() => { ed.api.replace(m.from, m.to, sg); emit(); }}>{sg}</button>)}<button class="tag" onClick={() => spellIgnore(n.id, m.word)}>Ignore</button><button class="tag on" onClick={() => addToDictionary(m.word)}>Add to dictionary</button></div>
           </div>))}
+        {n.spellIgnore?.length > 0 && <details class="kept" open={n.spellIgnore.length < 8}>
+          <summary>Ignored in this scene: {n.spellIgnore.length}</summary>
+          {n.spellIgnore.map(w => <div class="gram-item" key={w}><span class="m-main"><b>{w}</b></span><div class="reps"><button class="tag" onClick={() => spellUnignore(n.id, w)}>Flag again</button></div></div>)}
+        </details>}
         <p class="btn-row"><button class="btn" onClick={() => dictRef.current.click()}><Icon n="import" /><span>Upload a dictionary</span></button>
           <input ref={dictRef} type="file" accept=".txt,.dic,.csv,text/plain" hidden onChange={async e => { const f = e.target.files[0]; if (!f) return; const n = addWords((await f.text()).split(/[\r\n,]+/)); e.target.value = ''; touch(); runLens(); toast(`Added ${n} word${n === 1 ? '' : 's'} to your dictionary.`); }} /></p>
         <p class="muted small">A dictionary file is plain text with one word per line (Hunspell .dic files work too). Names in your story wiki are accepted automatically.</p>
@@ -1313,7 +1317,7 @@ function CheckTab({ n }) {
           <div class="reps">
             {g.reps.map(r => <button key={r} class="tag" onClick={() => { ed.api.replace(g.from, g.to, r); emit(); }}>{r || '(remove)'}</button>)}
             {g.type === 'spell' && !/\s/.test(ed.api.text().slice(g.from, g.to).trim()) && (
-              <button class="tag add-dict" title="Never flag this word again, in either checker" onClick={() => { const w = ed.api.text().slice(g.from, g.to).trim(); addToDictionary(w); toast(`Added “${w}” to the dictionary.`); }}>+ Add to dictionary</button>
+              <><button class="tag" onClick={() => spellIgnore(n.id, ed.api.text().slice(g.from, g.to).trim())}>Ignore</button><button class="tag add-dict" title="Never flag this word again, in either checker" onClick={() => { const w = ed.api.text().slice(g.from, g.to).trim(); addToDictionary(w); toast(`Added “${w}” to the dictionary.`); }}>+ Add to dictionary</button></>
             )}
           </div>
         </div>

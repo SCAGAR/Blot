@@ -118,7 +118,7 @@ export const SECTIONS = [
   ['check', 'Spelling, grammar and Prose lens', [
     ['p', 'All three are in the inspector’s **Check** tab.'],
     ['ul', [
-      '**Spell check** works offline. Tap an underlined word for suggestions or **Add to dictionary**. Wiki names are never flagged.',
+      '**Spell check** works offline. Tap an underlined word for suggestions, **Ignore** (stops flagging that word in this scene only) or **Add to dictionary** (stops it everywhere). Ignored words are listed in the **Check** tab, where you can flag them again. Wiki names are never flagged.',
       '**Prose lens** points out filter words, adverbs, close repeats, long sentences and slips. It never changes your text. To stop it flagging one word, open the text menu on it and choose **Keep it here**.',
       '**Grammar** runs when you press Check this scene. It needs the internet and sends that scene’s text to the LanguageTool server; Blot asks you first.',
     ]],
