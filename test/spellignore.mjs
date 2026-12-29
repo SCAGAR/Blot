@@ -26,6 +26,10 @@ check('and the first scene remembers', await marks() === 'stoen', await marks())
 await page.click('.spell-list .kept button:has-text("Flag again")'); await wait(300);
 check('Flag again brings it back', await marks() === before, await marks());
 await menuOn('bardhen'); await page.click('.menu button:has-text("Ignore")'); await wait(200);
+await page.click('.spell-list .kept button:has-text("Flag again")'); await wait(300);
+await ev(() => { const v = __blot.ed.api.view; v.focus(); v.dispatch({ selection: { anchor: v.state.doc.toString().indexOf('bardhen') + 3 } }); }); await wait(500);
+await page.click('.spell-fix button:has-text("Ignore here")'); await wait(300);
+check('the strip above the page has it too, and goes away after', await marks() === 'stoen' && await page.locator('.spell-fix').count() === 0, await marks());
 const copy = await ev(id => { const { S, store } = __blot, had = new Set(Object.keys(S.p.nodes)); store.duplicateNode(id); return Object.values(S.p.nodes).filter(n => !had.has(n.id)).map(n => (n.spellIgnore || []).join()).join('|'); }, ids[0]);
 check('a copy of the scene keeps it', copy === 'bardhen', copy);
 check('no page errors', !errs.length, errs.join(' | '));

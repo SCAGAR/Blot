@@ -506,7 +506,7 @@ function EditorPane({ id, hidden }) {
         )}
         <Btn keep icon="up" title="Hide this toolbar for more room (right-click the text, or tap the small arrow, to bring it back)" onClick={() => setPref('fmtHide', true)} />
       </div>
-      {S.ui.spellAt && <div class="spell-bar spell-fix" role="toolbar" aria-label="Spelling suggestions">{S.ui.spellAt.sugg.slice(0, 3).map(sg => <button key={sg} class="btn" {...{ onMouseDown: e => e.preventDefault() }} onClick={() => { const m = S.ui.spellAt; S.ui.spellAt = null; ed.api.replace(m.from, m.to, sg); emit(); }}>{sg}</button>)}<button class="btn link" onClick={() => { const m = S.ui.spellAt; S.ui.spellAt = null; addToDictionary(m.word); }}>Add “{S.ui.spellAt.word}”</button></div>}
+      {S.ui.spellAt && <div class="spell-bar spell-fix" role="toolbar" aria-label="Spelling suggestions">{S.ui.spellAt.sugg.slice(0, 3).map(sg => <button key={sg} class="btn" {...{ onMouseDown: e => e.preventDefault() }} onClick={() => { const m = S.ui.spellAt; S.ui.spellAt = null; ed.api.replace(m.from, m.to, sg); emit(); }}>{sg}</button>)}<button class="btn link" onMouseDown={e => e.preventDefault()} onClick={() => { const w = S.ui.spellAt.word; S.ui.spellAt = null; spellIgnore(ed.id, w); }}>Ignore here</button><button class="btn link" onClick={() => { const m = S.ui.spellAt; S.ui.spellAt = null; addToDictionary(m.word); }}>Add “{S.ui.spellAt.word}”</button></div>}
       <div class="ed-host" ref={host} onContextMenu={e => editorMenu(e, ed.api, ed.id, true)} />
       <TouchMenuButton api={ed.api} docId={ed.id} />
     </div>
