@@ -2,6 +2,7 @@
 export const VERSION = '2026.12.29c';
 export const NEWS = [
   'A new way to plan a story. Open Outline and write the whole thing on the Story page as it comes to you. Then tap a + where each arc, chapter or scene starts. The Wall builds itself from that: your story from left to right, a coloured line for each character, and red strings you tie between any two moments. Tap a card to light up what it is tied to.',
+  'You can work on your plan with Claude. On the Story page press Ctrl+A and Ctrl+C (or use the Claude button), paste it into a chat, and paste the reply back. Blot keeps track of what moved, what changed and what is tied to what, and shows you the changes before it makes them.',
   'The side panel now shows where a scene sits in the outline, its lines from the Story page, and what each one is tied to. Tap one to see it on the wall.',
   'Story and Wall replace the outline’s Page, Sort, Board and Map. Everything you had planned is still there. The user guide has a new section on it.',
   'On the phone: the name box for a new wiki page was squashed so small that you could not use it. It now has a line of its own. The outline is readable too (its titles were one letter wide), every tab in Settings and the Outline is on the screen, and a session in Stats can be corrected without scrolling sideways.',

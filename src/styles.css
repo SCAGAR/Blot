@@ -1330,6 +1330,10 @@ html.caps .fmt { min-height: 54px; }
 .pb-path { font-size: 13.5px; } .pb-path .btn.link { display: inline; padding: 0; text-align: left; }
 .pb-row { display: flex; flex-direction: column; gap: 4px; } .pb-row .i-beat { width: 100%; } .plan-box .i-beat small { display: block; color: var(--mut); }
 
+.paste-back textarea { width: 100%; font: 12.5px/1.45 var(--mono, monospace); resize: vertical; }
+.pb-says { margin-top: 10px; } .pb-says ul { margin: 4px 0 10px; padding-left: 20px; } .pb-says .chk small { display: block; color: var(--mut); }
+.paste-back .warn-note { border-left: 3px solid var(--warn); padding-left: 10px; margin: 10px 0; }
+
 /* ---------- windows on a phone: nothing squashed, nothing past the edge (test/phone.mjs checks every window) ---------- */
 @media (max-width: 640px) {
   /* a new wiki page: the name has a line of its own */

@@ -2,12 +2,13 @@
 // A mark is a row of the outline, and every line belongs to the row it sits under (line.at), so the page, the wall and
 // the outline are three looks at one plan. Lines not under a mark yet wait at the top. Lines, or words picked inside
 // one, can also be tied to a character. Strings between lines or marks live in plan.strings and are drawn on the wall.
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { S, N, emit, toast, touch, chaptersIn, chapterName, chapterOf, closeDialog, openDialog, select, setMeta, wcOf } from './store.js';
 import { Icon, Btn, openMenu, keepFocus, autosize, autosizeNow } from './ui.jsx';
 import { uid } from './util.js';
 import { newRow, actColor, rowColor, rowFor, wikiEntries, roleColor, PLACE_COLOR, written, actOfIndex, parentRow, startWriting, createEntry, findEntry, textEntries } from './story.js';
 import { undoOutline } from './outline.jsx';
+import { applyStory, looksLikeStory, planChange, readStory, storyText } from './storytext.js';
 
 const light = () => touch('light');
 const newLine = (text = '', at = '', links = []) => ({ id: uid(), text, links, at });
@@ -101,7 +102,7 @@ export function markStart(l, lv, sub = false) {
   return r;
 }
 // naming a mark; an empty chapter still called "Chapter 1" (or by this very name) takes the name in the binder too
-function nameMark(r, v) {
+export function nameMark(r, v) {
   const n = r.level === 2 && r.link && N(r.link);
   if (n && v.trim() && !wcOf(r.link) && (/^Chapter \d+$/.test(n.title) || n.title === r.text.trim())) n.title = v.trim();
   r.text = v;
@@ -437,7 +438,37 @@ function PageView({ picked, setPicked, onLink }) {
   );
 }
 
+// a plan edited in a chat, coming back: say what it would change before anything does
+function PasteBack({ text: t0, onClose }) {
+  const [text, setText] = useState(t0 || ''), [drop, setDrop] = useState(false), box = useRef();
+  useEffect(() => { if (!t0) box.current?.focus(); }, []);
+  const read = text.trim() ? readStory(text) : null, c = read && (looksLikeStory(text) ? planChange(read, drop) : null), n = c?.n;
+  const count = (k, w, many = w + 's') => (k ? `${k} ${k === 1 ? w : many}` : '');
+  const says = n && [count(n.added, 'new line'), count(n.marks, 'new arc, chapter or scene', 'new arcs, chapters or scenes'), count(n.changed, 'reworded', 'reworded'), count(n.moved, 'line moved', 'lines moved'), n.reordered && 'arcs, chapters or scenes in a new order', count(n.strings, 'new string'), count(n.cut, 'string cut', 'strings cut'), count(n.names, 'new name for the wiki', 'new names for the wiki')].filter(Boolean);
+  const put = () => { applyStory(c); onClose(); toast('Your plan is updated.', { action: { label: 'Undo', fn: undoOutline } }); };
+  return (
+    <div class="overlay top" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div class="dialog small paste-back" role="dialog" aria-label="Paste your plan back">
+        <header class="d-head"><h2>Paste your plan back</h2><Btn icon="x" title="Close" onClick={onClose} /></header>
+        <div class="d-body">
+          <textarea ref={box} class="field" rows={8} value={text} placeholder="Paste Claude’s whole reply here" aria-label="The edited plan" onInput={e => setText(e.target.value)} />
+          {text.trim() && !c && <p class="warn-note" role="status">There is no story plan in this. It should have the lines with codes in brackets, such as [k3f9].</p>}
+          {c && <div class="pb-says" role="status">
+            {read.cut && <p class="warn-note">The end of the plan is missing, so the reply may have been cut short. Ask for the rest, or carry on: what is missing stays as it is.</p>}
+            <b>{n.any ? 'This will change:' : 'This is the same as what you have.'}</b>
+            {says.length > 0 && <ul>{says.map(x => <li key={x}>{x}</li>)}</ul>}
+            {n.any && !says.length && !(drop && n.left) && <p>Some lines are in a new order.</p>}
+            {n.left > 0 && <label class="chk"><input type="checkbox" checked={drop} onChange={e => setDrop(e.target.checked)} /><span>Remove the {n.left} {n.left === 1 ? 'thing' : 'things'} it left out<small>Otherwise {n.left === 1 ? 'it stays' : 'they stay'} where {n.left === 1 ? 'it is' : 'they are'}. Chapters you have written are never removed.</small></span></label>}
+          </div>}
+        </div>
+        <footer class="d-foot"><button class="btn" onClick={onClose}>Cancel</button><button class="btn primary" disabled={!n?.any} onClick={put}>Update my plan</button></footer>
+      </div>
+    </div>
+  );
+}
+
 export function PlanView() {
+  const [pasting, setPasting] = useState(null); // the text being pasted back, or null
   const [picked, setPicked] = useState(() => new Set());
   const [linking, setLinking] = useState(null);
   const lines = planOf().lines;
@@ -454,17 +485,39 @@ export function PlanView() {
     if (q === l.text.trim()) q = '';
     setLinking({ lines: [l], q });
   };
+  const copyAll = () => navigator.clipboard.writeText(storyText()).then(() => toast('Copied the whole plan. Paste it into your chat with Claude and say what you want done. Then paste the reply back here.'), () => toast('Blot was not allowed to use the clipboard.'));
+  const pasteBack = async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch { /* paste it by hand */ } setPasting(looksLikeStory(t) ? t : ''); };
+  // Ctrl+A picks the whole page; copying it takes the marks, codes and strings along. A plan pasted anywhere on the page is read as one.
+  const shown = () => [...storyGroups().groups.values()].flat().filter(l => l.text.trim());
+  useEffect(() => {
+    const busy = e => pasting !== null || linking || S.ui.modal || (e.target.closest?.('input, textarea') && !e.target.closest('.pl-page'));
+    const key = e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a' && !busy(e) && shown().length) { e.preventDefault(); setPicked(new Set(shown().map(l => l.id))); } };
+    const copy = e => {
+      const el = e.target;
+      if (!picked.size || busy(e) || (el.selectionEnd > el.selectionStart) || String(getSelection())) return;
+      const ls = shown(), some = ls.filter(l => picked.has(l.id));
+      e.preventDefault();
+      e.clipboardData.setData('text/plain', some.length === ls.length ? storyText() : some.map(l => l.text).join('\n'));
+      setPicked(new Set());
+      toast(some.length === ls.length ? 'Copied the whole plan, with its marks and strings.' : `Copied ${some.length} line${some.length === 1 ? '' : 's'}.`);
+    };
+    const paste = e => { const t = e.clipboardData?.getData('text/plain') || ''; if (busy(e) || !looksLikeStory(t)) return; e.preventDefault(); e.stopPropagation(); setPasting(t); };
+    window.addEventListener('keydown', key, true); window.addEventListener('copy', copy, true); window.addEventListener('paste', paste, true);
+    return () => { window.removeEventListener('keydown', key, true); window.removeEventListener('copy', copy, true); window.removeEventListener('paste', paste, true); };
+  });
   const all = lines.filter(l => l.text.trim()).length, loose = storyGroups().groups.get('').filter(l => l.text.trim()).length;
   return (
     <div class="pl">
       <div class="ol-bar" role="toolbar" aria-label="Story page tools">
         <button class="btn primary" {...keepFocus} onClick={() => startLink(null, document.activeElement?.classList.contains('pl-text') ? document.activeElement : null)} title="Move the line you are in (or the picked lines) to a chapter, or tie the words you selected to someone (Ctrl+L)"><Icon n="link" /><span>Send to…</span></button>
+        <button class="btn" onClick={e => openMenu(e, [{ head: 'Work on the plan with Claude' }, { label: 'Copy the whole plan', icon: 'export', fn: copyAll }, { label: 'Paste it back…', icon: 'import', fn: pasteBack }])} title="Copy the plan into a chat with Claude, and paste the edited one back"><Icon n="sync" /><span>Claude</span></button>
         {picked.size > 0 && <><span class="muted small">{picked.size} picked</span><button class="btn link" onClick={() => setPicked(new Set())}>Clear</button></>}
         <span class="spacer" />
         <span class="muted small">{all} line{all === 1 ? '' : 's'}{all ? `, ${loose} not placed yet` : ''}</span>
       </div>
       <p class="muted small st-hint">{all > 1 ? 'Tap a + where an arc, a chapter or a scene starts. Everything under it belongs to it, until the next one. For a stray line, tap its dot and use “Send to”.' : 'Write the whole story here as it comes to you, one line for each thing that happens. Sort it out afterwards.'}</p>
       <PageView picked={picked} setPicked={setPicked} onLink={startLink} />
+      {pasting !== null && <PasteBack text={pasting} onClose={() => setPasting(null)} />}
       {linking && <LinkPicker lines={linking.lines} q={linking.q} onClose={() => { setLinking(null); setPicked(new Set()); }} />}
     </div>
   );
