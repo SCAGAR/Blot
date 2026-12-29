@@ -31,6 +31,8 @@ for (let i = 0; i < heads; i++) {
 }
 check('every section opens and reads cleanly', heads >= 20 && !stray, stray);
 check('all eleven pictures are used', pics === 11, String(pics));
+const guideSrc = (await import('node:fs')).readFileSync(new URL('../src/guide.jsx', import.meta.url), 'utf8');
+check('the guide covers the plan, the chat copy and its shortcuts', ['Tie a string', 'Copy the whole plan', 'Paste it back', 'short code in brackets', 'Ctrl+A, then Ctrl+C', 'Use as synopsis'].every(t => guideSrc.includes(t)) && !/\*\*(Board|Map|Sort|Tie to…)\*\*/.test(guideSrc));
 await page.setViewportSize({ width: 390, height: 800 }); await wait(200);
 check('the guide fits a phone', await page.evaluate(() => { const g = document.querySelector('.guide'); return g.scrollWidth <= g.clientWidth + 1; }));
 await page.setViewportSize({ width: 1400, height: 875 }); await wait(200);

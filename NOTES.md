@@ -229,3 +229,7 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - Board, Map and Sort are gone. `PlanBox` is "In the outline" in the side panel.
 - `test/story.mjs` covers all of this. Other tests start on the typed rows (`lib.mjs`); pass `fresh: true` to `open` to get the real default.
 - `storytext.js` turns the plan into text for a chat and reads it back. A code is the end of an id, lengthened until unique. `planChange` works out the result without touching anything; `applyStory` puts it in as one change. What the text leaves out is kept unless the box is ticked, and rows with a chapter or folder are never dropped.
+
+## 2026.12.29d: user guide
+
+- The guide covers the chat copy in full, with new pictures of the Story page and the Wall. `test/zz.mjs` checks that it does.

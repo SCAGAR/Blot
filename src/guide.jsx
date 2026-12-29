@@ -161,10 +161,10 @@ export const SECTIONS = [
       '**A stray line**: tap the dot beside it (Shift-tap picks a run), press **Send to…** and choose where it goes.',
       '**A person**: select their name and press **Send to…** (Ctrl+L) to tie the words to them, or to add them to the wiki.',
       '**⋯** on a mark opens it on the wall, starts writing it, or takes the mark off. Its lines stay.',
-      'Nothing goes into your manuscript until you choose **Start writing**.',
+      'Nothing goes into your manuscript until you choose **Start writing**. The one exception is a new book: its empty first chapter becomes the first chapter you mark.',
     ]],
     ['h', '3. See it on the Wall'],
-    ['p', 'The Wall builds itself from your marks, left to right: arcs across the top, chapters under them, and each line as a card. A coloured line follows every person or thing in your wiki through the chapters they are in (dashed: only talked about). **+ Name** adds someone.'],
+    ['p', 'The Wall builds itself from your marks, left to right: arcs across the top, chapters under them, and each line as a card. A coloured line follows every person or thing in your wiki through the chapters they are in (dashed: only talked about). **+ Name** adds someone, and Blot offers names it sees you using: tap one to follow it.'],
     ['img', 'wall', 'The Wall, with one moment lit up and the red string to what it leads to.'],
     ['ul', [
       '**Tie a string**: press it, then tap two cards. Use it for a clue and its answer, or a promise and what comes of it.',
@@ -174,10 +174,11 @@ export const SECTIONS = [
       'Undo, at the top, covers all of it.',
     ]],
     ['h', 'Work on the plan with Claude'],
-    ['p', 'On **Story**, press Ctrl+A then Ctrl+C, or choose **Claude**, then **Copy the whole plan**. Paste it into a chat and say what you want done. The copy explains itself, so Claude knows what each arc, chapter, line and string is.'],
-    ['p', 'Copy the whole reply and paste it back on the Story page, or use **Paste it back…**. Blot first shows what would change: new lines, moves, rewording and strings. Anything the reply left out stays where it is, unless you tick the box to remove it. Undo takes it all back, except new names, which stay in the wiki.'],
+    ['p', 'On **Story**, press Ctrl+A then Ctrl+C, or choose **Claude**, then **Copy the whole plan**. Paste it into a chat and say what you want done. It starts with instructions, so a new chat, or another AI, can tell what each arc, chapter, line and string is.'],
+    ['p', 'In the copy, each line has a short code in brackets, such as [k3f9]. That is how Blot knows a line again after it is moved or reworded. You never see the codes while you write. If you pick only some lines and copy those, you get just the words, which cannot be matched up again.'],
+    ['p', 'Copy the whole reply and paste it back on the Story page, or use **Paste it back…**. Blot first shows what would change: new lines, moves, rewording and strings. Anything the reply left out stays where it is, unless you tick the box to remove it. If the reply was cut short, Blot tells you. Undo takes it all back, except new names, which stay in the wiki.'],
     ['h', 'From the scene you are writing'],
-    ['p', 'The side panel’s **Details** tab has **In the outline**, under the synopsis: where the scene is, its lines, and what each is tied to. Tap a line to see it on the wall. **Use as synopsis** copies the lines into an empty synopsis.'],
+    ['p', 'The inspector’s **Details** tab has **In the outline**, under the synopsis: where the scene is, its lines, and what each is tied to. Tap a line to see it on the wall. **Use as synopsis** copies the lines into an empty synopsis.'],
   ]],
   ['outline', 'The outline list and scene versions', [
     ['p', '**Outline** shows the same arcs, chapters and scenes as a list you can type in.'],
@@ -298,6 +299,7 @@ export const SECTIONS = [
     ['h', 'Outline and Story page'],
     ['keys', [
       ['Tab, Shift+Tab', 'Move an outline row in or out'], ['Alt+Up, Alt+Down', 'Move an outline row'], ['Ctrl+L', 'Send a story line somewhere'],
+      ['Ctrl+A, then Ctrl+C', 'Copy the whole plan from the Story page'], ['Ctrl+V', 'Paste an edited plan back on the Story page'],
     ]],
   ]],
 ];
