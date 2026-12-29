@@ -233,3 +233,8 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 ## 2026.12.29d: user guide
 
 - The guide covers the chat copy in full, with new pictures of the Story page and the Wall. `test/zz.mjs` checks that it does.
+
+## 2026.12.29e: a second tap closes a drop-down
+
+- On Android the tap that dismissed the native list of a `<select>` also reached the page and opened it again. `picker.js` stops the native list for every select (preventDefault on mousedown) and draws its own, which toggles on click. The `<select>` stays, holds the value and gets a normal `change` event, so nothing else had to change.
+- A tap on a label does not open the list, a tap beside a window closes only the list, and Back and Esc close the list first.

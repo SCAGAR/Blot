@@ -11,6 +11,7 @@ import {
 import { makeEditor, makePlain } from './editor.js';
 import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
 import { suggest, addWords } from './spell.js';
+import { closePicker, pickerOpen } from './picker.js';
 import { Icon, Blot, Btn, Seg, Dialog, ModalHost, Toasts, MenuHost, openMenu, beginDrag, isDragging, touchLike, pointerKind, keepFocus, useStore, Field, Check, LiveInput, Num } from './ui.jsx';
 import { fmtNum, fmtClock, fmtDur, fmtTime, dayKey, findMarks, countWords, inlinePlain, inlineHtml, stripMarks, mdBlocks, hash, debounce } from './util.js';
 import { Corkboard, TrashView, StatsDialog, ReleaseDialog, CompileDialog, SettingsDialog, ProjectsDialog, copyChapterRR, THEMES } from './panels.jsx';
@@ -1510,7 +1511,7 @@ function swipePanels() {
   const start = e => {
     s = null;
     const t = e.touches[0], u = S.ui;
-    if (e.touches.length !== 1 || S.prefs.swipe === false || u.focus || u.dialog || u.modal || u.palette || u.read || u.menu || u.summary || u.wedit) return;
+    if (e.touches.length !== 1 || S.prefs.swipe === false || u.focus || u.dialog || u.modal || u.palette || u.read || u.menu || u.summary || u.wedit || pickerOpen()) return;
     if (t.touchType === 'stylus' || !e.target.closest?.('.app') || wants(e.target) || picked()) return;
     // the very edges belong to Android's own back swipe
     if (t.clientX < 24 || t.clientX > innerWidth - 24) return;
@@ -1602,6 +1603,7 @@ function SplitDrag() {
 
 // ---------- shell ----------
 function closeTop() {
+  if (closePicker()) return true;
   const u = S.ui;
   if (u.menu) u.menu = null;
   else if (u.fmtMenu) u.fmtMenu = null;

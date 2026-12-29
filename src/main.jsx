@@ -9,6 +9,7 @@ import * as store from './store.js';
 import * as story from './story.js';
 import { App } from './app.jsx';
 import { ed } from './edref.js';
+import { startPicker } from './picker.js';
 
 async function boot() {
   const el = document.getElementById('app');
@@ -29,6 +30,7 @@ async function boot() {
     }
   }
   window.__stage = 'init';
+  startPicker();
   render(<App />, el);
   try { await init(); window.__stage = 'ready'; }
   catch (e) {

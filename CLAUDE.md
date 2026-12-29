@@ -4,7 +4,7 @@ Blot is a personal Scrivener replacement: an offline-first writing PWA for long-
 
 ## Stack and layout
 - Preact + CodeMirror 6, bundled by esbuild (`build.mjs`) into a **single file** `dist/index.html` (plus `sw.js`, `manifest.webmanifest`, icons from `public/`).
-- `src/` is the app. Key files: `app.jsx` (main UI, toolbar, menus, Notes/Marks tabs, focus bar, error Guards), `editor.js` (CodeMirror setup, notes, highlights, tooltips), `edref.js` (note popups, spell/lens marks with `holdBack` delay), `sync.js` (folder mirror + Syncthing helpers), `store.js` (state, prefs → CSS vars), `panels.jsx` (Settings), `outline.jsx` (typed outline, Cast, undo), `plan.jsx` (Story page), `wall.jsx` (Wall), `storytext.js` (the plan as text for a chat, and back), `reader.jsx` (Read mode), `tidy.js`, `guide.jsx` (in-app guide), `version.js` (VERSION + NEWS), `util.js`, `styles.css`.
+- `src/` is the app. Key files: `app.jsx` (main UI, toolbar, menus, Notes/Marks tabs, focus bar, error Guards), `editor.js` (CodeMirror setup, notes, highlights, tooltips), `edref.js` (note popups, spell/lens marks with `holdBack` delay), `sync.js` (folder mirror + Syncthing helpers), `store.js` (state, prefs → CSS vars), `panels.jsx` (Settings), `outline.jsx` (typed outline, Cast, undo), `plan.jsx` (Story page), `wall.jsx` (Wall), `storytext.js` (the plan as text for a chat, and back), `reader.jsx` (Read mode), `picker.js` (the list under every `<select>`), `tidy.js`, `guide.jsx` (in-app guide), `version.js` (VERSION + NEWS), `util.js`, `styles.css`.
 - Debug handle in the browser: `window.__blot = { S, store, sync, ed, io, convert, story, db }`.
 
 ## Text model

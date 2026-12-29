@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.29d';
+export const VERSION = '2026.12.29e';
 export const NEWS = [
+  'Tapping a drop-down box, such as Status or Label, a second time now closes its list. On Android it used to open again straight away. The lists also follow your theme.',
   'The user guide says more about planning: copying your plan into a chat, the codes that come with it, the new shortcuts, and names Blot offers to follow on the Wall.',
   'A new way to plan a story. Open Outline and write the whole thing on the Story page as it comes to you. Then tap a + where each arc, chapter or scene starts. The Wall builds itself from that: your story from left to right, a coloured line for each character, and red strings you tie between any two moments. Tap a card to light up what it is tied to.',
   'You can work on your plan with Claude. On the Story page press Ctrl+A and Ctrl+C (or use the Claude button), paste it into a chat, and paste the reply back. Blot keeps track of what moved, what changed and what is tied to what, and shows you the changes before it makes them.',
