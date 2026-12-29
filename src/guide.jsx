@@ -65,11 +65,11 @@ export const SECTIONS = [
   ['panels', 'Side panels and the binder', [
     ['h', 'Open and close the panels'],
     ['ul', [
-      '**Finger**: swipe right across the page for the binder, left for the inspector. Swipe the other way to put one away.',
+      '**Finger**: swipe right across the page for the binder, left for the inspector. Swipe back the other way, anywhere, to put it away. To have both open, use the buttons.',
       '**Buttons**: the two at the far ends of the top bar.',
       '**Keyboard**: Ctrl+\\ shows or hides the binder.',
     ]],
-    ['tip', 'Start the swipe a little in from the edge: the very edge is Android’s own back swipe. Swiping does nothing in focus mode or while text is selected. Turn it off in Settings, Look.'],
+    ['tip', 'Start the swipe a little in from the edge: the very edge is Android’s own back swipe. Swiping does nothing in focus mode, while text is selected, or in a box you are typing in. Turn it off in Settings, Look.'],
     ['p', 'Drag a panel’s edge to make it wider or narrower; double-tap the edge to reset it. A narrow binder hides the captions under its buttons.'],
     ['h', 'Move things around'],
     ['p', 'Drag a scene or chapter to move it. Press and hold it (or right-click) for its menu: rename, status, label, **Move to…**, duplicate, copy and more. Every move has Undo on its message.'],

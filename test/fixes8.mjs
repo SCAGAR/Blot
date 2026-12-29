@@ -202,7 +202,24 @@ for (const [nm, size] of [['tablet', { width: 1280, height: 800 }], ['phone', { 
   await pg.evaluate(() => { const { S, store } = __blot; const id = store.addNode('manuscript', 'doc', { title: 'Sw', text: Array.from({ length: 60 }, (_, i) => i + (i === 5 ? ' Some words%%{5}a note%% here' : ' words in a line')).join('\n') }); store.select(id); S.ui.binder = S.ui.insp = false; store.emit(); });
   await pg.waitForTimeout(300);
   await sw(W * .3, W * .7); check(`${nm}: swipe right opens the binder`, await st() === '10', await st());
-  await sw(W * .8, W * .4); check(`${nm}: swipe left ${nm === 'phone' ? 'puts it away' : 'opens the inspector'}`, await st() === (nm === 'phone' ? '00' : '11'), await st());
+await sw(W * .8, W * .4); check(`${nm}: swipe left from the page puts it away`, await st() === '00', await st());
+  await sw(W * .7, W * .3); await sw(W * .3, W * .7); check(`${nm}: and the same for the inspector, from the page`, await st() === '00', await st());
+  if (nm === 'tablet') {
+    await pg.evaluate(() => { __blot.S.ui.binder = __blot.S.ui.insp = true; __blot.store.emit(); });
+    await sw(W * .45, W * .65); check('both open: swipe right puts the inspector away', await st() === '10', await st());
+    await pg.evaluate(() => { __blot.S.ui.insp = true; __blot.store.emit(); });
+    await sw(W * .6, W * .4); check('both open: swipe left puts the binder away', await st() === '01', await st());
+    await pg.evaluate(() => { __blot.S.ui.tab = 'info'; __blot.store.emit(); }); await pg.waitForTimeout(200);
+    for (const q of ['select', 'textarea', 'input[type=text], input:not([type])']) {
+      await pg.evaluate(() => { __blot.S.ui.binder = false; __blot.S.ui.insp = true; __blot.store.emit(); }); await pg.waitForTimeout(150);
+      const b = await pg.locator('.insp').locator(q).first().boundingBox();
+      await sw(b.x + 20, b.x + 180, b.y + b.height / 2); check(`a swipe that starts on a box in the inspector counts (${q.slice(0, 8)})`, await st() === '00', await st());
+    }
+    await pg.evaluate(() => { __blot.S.ui.insp = true; __blot.store.emit(); }); await pg.waitForTimeout(150);
+    const ta = pg.locator('.insp textarea').first(); await ta.focus(); const b = await ta.boundingBox();
+    await sw(b.x + 20, b.x + 180, b.y + b.height / 2); check('but not in the box you are typing in', await st() === '01', await st());
+    await pg.evaluate(() => document.activeElement.blur());
+  }
   await pg.evaluate(() => { __blot.S.ui.binder = __blot.S.ui.insp = false; __blot.store.emit(); });
   await sw(W * .7, W * .3); check(`${nm}: swipe left opens the inspector`, await st() === '01', await st());
   await sw(W * .75, W * .97 > W - 24 ? W - 26 : W * .97); await pg.evaluate(() => { __blot.S.ui.binder = __blot.S.ui.insp = false; __blot.store.emit(); });

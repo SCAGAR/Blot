@@ -39,7 +39,7 @@
 html, body { height: 100%; margin: 0; }
 /* A sideways swipe opens the side panels. Without this the browser takes it for its own "go back" as well. Places that
    scroll sideways themselves (the toolbar, boards, wide tables) are not in the list, so they still do. */
-:where(.app, .tree, .cm-scroller, .cork, .i-body, .notes-tab, .side-read, .ms, .ms-nav, .read) { touch-action: pan-y pinch-zoom; }
+:where(.app, .tree, .cm-scroller, .cork, .i-body, .notes-tab, .side-read, .ms, .ms-nav, .read, .insp input, .insp select, .insp textarea) { touch-action: pan-y pinch-zoom; }
 body { font: 14px/1.45 var(--sans); color: var(--ink); background: var(--bg); overflow: hidden; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 ::selection { background: color-mix(in srgb, var(--acc) 30%, transparent); }

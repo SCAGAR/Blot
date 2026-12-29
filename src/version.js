@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.27d';
+export const VERSION = '2026.12.29';
 export const NEWS = [
+  'Swiping on the tablet: swiping back now always puts the open side panel away, wherever on the page you start. Before, it often opened the other panel as well. A swipe that starts on a box in the inspector counts too. To have both panels open, use the buttons.',
   'Fixed: tapping a pencil mark did nothing when the note sat inside its highlight, as many imported from Scrivener do. Those notes now open, take the highlight’s colour, and are listed in the Notes and Marks tabs.',
   'The user guide (Settings, Guide) is rewritten: short steps, new pictures, a search box, and a list of keyboard shortcuts. It now covers everything, including handwriting, card stacks, checking, compiling and backups.',
   'Notes open in a floating box. Tap a pencil mark, in focus mode, the normal view or the manuscript view: the page stays where it is, and you can drag the box by its top. In it you can change the note, highlight its words in any colour (or none), delete the note, and link the words to another scene, chapter or wiki page. Tap a link to go there; the other end lists what links to it in its Notes tab.',

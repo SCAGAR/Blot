@@ -1520,8 +1520,9 @@ function swipePanels() {
   let s = null;
   const wants = el => {
     for (; el && el !== document.body; el = el.parentElement) {
-      if (el.matches('input, select, .g-box, .map-wrap, .mk-scroll, .resizer, .split-drag, .note-pop, .page-pop, .pop, .menu, [role=dialog]')) return true;
-      if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+      // a box you are typing in keeps the movement for its cursor; one you only swipe across does not
+      if (el.matches('input, select, textarea') ? el === document.activeElement || el.type === 'range' : el.matches('.g-box, .map-wrap, .mk-scroll, .resizer, .split-drag, .note-pop, .page-pop, .pop, .menu, [role=dialog]')) return true;
+      if (!el.matches('input, select, textarea') && el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     }
     return false;
   };
@@ -1541,12 +1542,11 @@ function swipePanels() {
     if (!a || !t || e.touches.length || isDragging() || picked()) return;
     const dx = t.clientX - a.x, dy = t.clientY - a.y;
     if (Date.now() - a.at > 700 || Math.abs(dx) < 70 || Math.abs(dx) < 2.2 * Math.abs(dy)) return;
+    // the same wherever it starts: what is open on the side you swipe towards goes away first, and only then does
+    // the other side come in, so a swipe back always undoes the last one
     const [mine, other] = dx > 0 ? ['binder', 'insp'] : ['insp', 'binder'], u = S.ui;
-    // on a small screen, or when the swipe starts on the open panel, it is pushed back out; otherwise the near one comes in
-    const onOther = u[other] && (narrow() || (dx > 0 ? a.x > innerWidth - (S.prefs.iw || PANE.insp.def) : a.x < (S.prefs.bw || PANE.binder.def)));
-    if (onOther) u[other] = false;
+    if (u[other]) u[other] = false;
     else if (!u[mine]) u[mine] = true;
-    else if (u[other]) u[other] = false;
     else return;
     if (narrow() && u[mine]) document.activeElement?.blur?.(); // the keyboard makes room for the panel
     emit();

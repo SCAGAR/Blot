@@ -209,3 +209,7 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 ## 2026.12.27d: notes inside a highlight
 
 - `findMarks` returned a highlight whole and skipped notes within it (`==words%%note%%==`): the pencil was drawn, but nothing could open or list the note. They are now entries of their own, right after their highlight, with `within` (that highlight). `noteColour` recolours or removes that highlight. Entries are therefore not strictly in `noteFrom` order: sort where it matters.
+
+## 2026.12.29: swiping back
+
+- `swipePanels`: an open panel on the side being swiped towards always closes before the other one opens, on every screen size (it used to depend on where the swipe began on wide screens, so both ended up open). Swipes may start on an input, select or textarea unless it has the focus.
