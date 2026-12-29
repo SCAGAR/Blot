@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.29';
+export const VERSION = '2026.12.29b';
 export const NEWS = [
+  'On the phone: the name box for a new wiki page was squashed so small that you could not use it. It now has a line of its own. The outline is readable too (its titles were one letter wide), every tab in Settings and the Outline is on the screen, and a session in Stats can be corrected without scrolling sideways.',
   'Swiping on the tablet: swiping back now always puts the open side panel away, wherever on the page you start. Before, it often opened the other panel as well. A swipe that starts on a box in the inspector counts too. To have both panels open, use the buttons.',
   'Fixed: tapping a pencil mark did nothing when the note sat inside its highlight, as many imported from Scrivener do. Those notes now open, take the highlight’s colour, and are listed in the Notes and Marks tabs.',
   'The user guide (Settings, Guide) is rewritten: short steps, new pictures, a search box, and a list of keyboard shortcuts. It now covers everything, including handwriting, card stacks, checking, compiling and backups.',

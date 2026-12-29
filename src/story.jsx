@@ -89,12 +89,13 @@ function Facts({ n }) {
   );
 }
 function NewEntry({ kind: k0, onDone, initial = '' }) {
+  const box = useRef();
   const [name, setName] = useState(initial);
   const [kind, setKind] = useState(k0 || 'Character');
   useEffect(() => { if (k0) setKind(k0); }, [k0]);
   const add = () => {
     const nm = name.trim();
-    if (!nm) return;
+    if (!nm) { box.current?.focus(); return; }
     const had = findEntry(nm);
     if (had) { toast(`“${had.title}” is already in the wiki.`); onDone?.(had.id); return; }
     const id = createEntry(nm, kind);
@@ -103,9 +104,9 @@ function NewEntry({ kind: k0, onDone, initial = '' }) {
   };
   return (
     <form class="wiki-add" onSubmit={e => { e.preventDefault(); add(); }}>
-      <input class="field" value={name} placeholder="New entry: a name, exactly as written in the story" aria-label="Name" onInput={e => setName(e.target.value)} />
+      <input ref={box} class="field" value={name} placeholder="New entry: a name, exactly as written in the story" aria-label="Name" onInput={e => setName(e.target.value)} />
       <KindSelect value={kind} onChange={setKind} />
-      <button class="btn primary" type="submit" disabled={!name.trim()}><Icon n="plus" /><span>Create page</span></button>
+      <button class="btn primary" type="submit"><Icon n="plus" /><span>Create page</span></button>
     </form>
   );
 }

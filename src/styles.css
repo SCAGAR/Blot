@@ -1360,3 +1360,17 @@ html.caps .fmt { min-height: 54px; }
 .app.focus .ed-host .cm-content { --line: var(--fm-lh); }
 /* the selection is a solid tint, so where one line's selection meets the next there is no darker stripe */
 .ed-host .cm-content ::selection, .ed-host .cm-content::selection { background: color-mix(in srgb, var(--acc) 30%, var(--paper)); }
+
+/* ---------- windows on a phone: nothing squashed, nothing past the edge (test/phone.mjs checks every window) ---------- */
+@media (max-width: 640px) {
+  /* a new wiki page: the name has a line of its own */
+  .wiki-add { grid-template-columns: minmax(0, 1fr) auto; } .wiki-add > input { grid-column: 1 / -1; }
+  .d-body .seg { flex-wrap: wrap; max-width: 100%; }
+  .th-pick { gap: 2px; } .th-pick > .seg button { padding: 4px 6px; } .th-pick > .seg svg { display: none; }
+  /* an outline row: the words first, its links and count on the line below */
+  .orow { flex-wrap: wrap; gap: 2px 4px; } .orow .ofields { flex: 1 1 0; min-width: 140px; }
+  .orow .ometa { order: 9; flex: 1 0 100%; max-width: 100%; padding-left: 46px; flex-wrap: wrap; justify-content: flex-start; } .orow .ometa:empty { display: none; }
+  .orow-wrap.l2 .orow, .orow-wrap.l2 .onotes { --ind: 6px; } .orow-wrap.l3 .orow, .orow-wrap.l3 .onotes { --ind: 18px; }
+  /* correcting a session in Stats */
+  .tbl tr.editing { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: calc(100vw - 48px); } .tbl tr.editing td { border: 0; padding: 4px 0; } .tbl tr.editing .acts { flex: 1 0 100%; text-align: left; }
+}

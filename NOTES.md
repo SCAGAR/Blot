@@ -213,3 +213,8 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 ## 2026.12.29: swiping back
 
 - `swipePanels`: an open panel on the side being swiped towards always closes before the other one opens, on every screen size (it used to depend on where the swipe began on wide screens, so both ended up open). Swipes may start on an input, select or textarea unless it has the focus.
+
+## 2026.12.29b: windows on a phone
+
+- `test/phone.mjs` opens every window and inspector tab at 360 and 412 px and fails on a squashed box or a control past the edge. Add new windows to it. The release table is left out: it scrolls sideways on purpose.
+- The phone rules sit together at the end of `styles.css`. The wiki bug came from an old phone rule being overridden by a later one for every size.
