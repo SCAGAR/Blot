@@ -1,15 +1,15 @@
-// Corkboard, trash, and the dialogs: stats, release tracker, compile, settings, projects.
+// Corkboard, trash, and the dialogs: stats, compile, settings, projects.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { db } from './db.js';
 import { VERSION, NEWS } from './version.js';
 import {
   S, N, emit, toast, ask, closeDialog, setPref, touch, setMeta, select, addNode, moveNode, restoreNode, purgeNode, emptyTrash,
-  wcOf, docsUnder, rootOf, isRoot, dayStats, streak, passProgress, newPass, statusIndex, chapterStatus, chaptersIn, chapterName, partsAbove,
+  wcOf, docsUnder, rootOf, isRoot, dayStats, dayGoal, streak, passProgress, newPass, statusIndex, chapterStatus, chaptersIn, chapterName, partsAbove,
   createProject, openProject, deleteProject, flush, sessionActive, discardSession, trimSession, parkedTime, finishEditing, fire, listSnaps,
 } from './store.js';
 import { Icon, Blot, Btn, Seg, Dialog, Field, Check, beginDrag, LiveInput, Num } from './ui.jsx';
 import { Guide } from './guide.jsx';
-import { fmtNum, fmtDur, fmtDate, fmtTime, dayKey, addDays, saveBlob, safeName, uid } from './util.js';
+import { fmtNum, fmtDur, fmtHm, fmtDate, fmtTime, dayKey, addDays, saveBlob, safeName, uid } from './util.js';
 import { compileItems, toMarkdown, toText, toHtml, htmlDocument, toDocx, toEpub, copyRich } from './io.js';
 import { pickAndImportFiles, pickAndImportFolder, toScriv } from './convert.js';
 import { partOf, partById, actColor } from './story.js';
@@ -136,7 +136,7 @@ export function StatsDialog() {
   const t = days[29];
   const week = days.slice(-7).reduce((s, d) => s + Math.max(0, d.written), 0);
   const pass = passProgress();
-  const goal = p.settings.dailyGoal;
+  const day = dayGoal(t), weekEdit = days.slice(-7).reduce((s, d) => s + d.editMs, 0), byTime = S.prefs.statWeek === 'edit';
   const [allSess, setAllSess] = useState(false);
   const [edit, setEdit] = useState(null);
   const sessions = [...p.sessions].reverse().slice(0, allSess ? 500 : 12);
@@ -166,9 +166,12 @@ export function StatsDialog() {
   return (
     <Dialog title="Writing stats" onClose={closeDialog} wide>
       <div class="figs">
-        <div><b class="with-blot"><Blot s={30} fill={goal ? Math.max(0, t.written) / goal : 0} />{fmtNum(Math.max(0, t.written))}</b><span>words today{goal ? `, goal ${fmtNum(goal)}` : ''}</span></div>
+        <div class="fig-day"><b class="with-blot"><Blot s={30} fill={day.fill} />{day.lead === 'edit' ? fmtHm(t.editMs) : fmtNum(day.words)}</b>
+          {(day.lead === 'edit' ? [[day.goalMs ? fmtHm(day.goalMs) : '', 'editing'], [`${fmtNum(day.words)}${day.goal ? ` of ${fmtNum(day.goal)}` : ''}`, 'words']] : [[day.goal ? fmtNum(day.goal) : '', 'words'], [`${fmtHm(day.ms)}${day.goalMs ? ` of ${fmtHm(day.goalMs)}` : ''}`, 'editing']])
+            .map(([n, w], i) => <span key={i}>{i ? `${n} ${w}` : `${n ? `of ${n} ` : ''}${w} today${day.fill >= 1 ? ', goal met ✓' : ''}`}</span>)}</div>
         <div><b>{streak(map)}</b><span>day streak of writing or editing</span></div>
-        <div><b>{fmtNum(week)}</b><span>words in the last 7 days</span></div>
+        <div class="fig-week"><b>{byTime ? fmtHm(weekEdit) : fmtNum(week)}</b><span>{byTime ? 'editing' : 'words'} in the last 7 days</span>
+          <Seg label="Last 7 days, counted in" value={byTime ? 'edit' : 'words'} onChange={v => setPref('statWeek', v)} options={[{ v: 'words', label: 'Words' }, { v: 'edit', label: 'Editing' }]} /></div>
         <div><b>{fmtNum(wcOf('manuscript'))}</b><span>words in the manuscript</span></div>
       </div>
       {table ? (
@@ -180,8 +183,8 @@ export function StatsDialog() {
         </table>
       ) : (
         <>
-          <BarChart title="Words written per day" days={days} value={d => d.written} unit="words" goal={goal} color="var(--c1)" />
-          <BarChart title="Minutes spent editing per day" days={days} value={d => d.editMs / 60000} unit="min editing" color="var(--c2)" />
+          <BarChart title="Words written per day" days={days} value={d => d.written} unit="words" goal={day.goal} color="var(--c1)" />
+          <BarChart title="Minutes spent editing per day" days={days} value={d => d.editMs / 60000} unit="min editing" goal={day.goalMs / 60000} color="var(--c2)" />
         </>
       )}
       <p><button class="btn link" onClick={() => setTable(!table)}>{table ? 'Show as charts' : 'Show as a table'}</button></p>
@@ -195,8 +198,10 @@ export function StatsDialog() {
       <p class="muted small">Turn on Editing at the top of the window to track a pass. A scene counts up to the furthest point your cursor reached, or fully once you mark it done.</p>
 
       <h3>Goals</h3>
-      <div class="row2">
-        <Field label="Words per day"><input class="field" type="number" min="0" step="50" value={goal} onChange={e => { p.settings.dailyGoal = +e.target.value || 0; touch(); }} /></Field>
+      <p class="muted small">Reach either daily goal, words or editing, and the day counts as done. Set one to 0 to leave it out.</p>
+      <div class="row3">
+        <Field label="Words per day"><input class="field" type="number" min="0" step="50" value={day.goal} onChange={e => { p.settings.dailyGoal = +e.target.value || 0; touch(); }} /></Field>
+        <Field label="Minutes of editing per day"><input class="field" type="number" min="0" step="5" value={day.goalMs / 60000} onChange={e => { p.settings.dailyEdit = Math.max(0, +e.target.value || 0); touch(); }} /></Field>
         <Field label="Words per chapter"><input class="field" type="number" min="0" step="100" value={p.settings.chapterTarget} onChange={e => { p.settings.chapterTarget = +e.target.value || 0; touch(); }} /></Field>
       </div>
 
@@ -230,145 +235,9 @@ export function StatsDialog() {
   );
 }
 
-// ---------- release tracker ----------
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const dowOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
-// Royal Road and Patreon dates for each chapter. Posted chapters keep their dates. Before launch the schedule starts on
-// launch day; once something is posted it carries on after the last posted chapter (or from today, if that is later),
-// daily for the first chapters and then on the chosen weekdays.
-export function planDates(list, sc, today) {
-  const posted = list.some(r => r.rrDone);
-  const postDay = (k, i) => i < sc.daily || !sc.days.length || sc.days.includes(dowOf(k));
-  const slot = (k, i) => { for (let g = 0; g < 8 && !postDay(k, i); g++) k = addDays(k, 1); return k; };
-  const rr = [];
-  let k = null, from = '';
-  list.forEach((r, i) => {
-    if (r.rrDone) { rr.push(r.rr || ''); if (r.rr) k = addDays(r.rr, 1); return; }
-    if (!posted && k === null) { if (!sc.start) { rr.push(r.rr || ''); return; } k = sc.start; from = k; rr.push(k); k = addDays(k, 1); return; }
-    if (k === null || (posted && k < today)) k = today;
-    k = slot(k, i);
-    if (!from) from = k;
-    rr.push(k);
-    k = addDays(k, 1);
-  });
-  const pat = list.map((r, i) => {
-    if (r.patDone || !(sc.ahead > 0)) return r.pat || '';
-    let d = rr[Math.max(0, i - sc.ahead)] || '';
-    if (posted && d && d < today) d = today;
-    return d;
-  });
-  return { rr, pat, from: from || today };
-}
-const GOAL_KINDS = {
-  ready: st => `chapters at “${st}” or beyond`,
-  backlog: () => 'chapters in the backlog (finished, not yet on Royal Road)',
-  patAhead: () => 'chapters on Patreon ahead of Royal Road',
-  rr: () => 'chapters posted on Royal Road',
-  pat: () => 'chapters posted on Patreon',
-};
-const GOAL_NAMES = { ready: 'Ready before launch', backlog: 'Backlog to keep', patAhead: 'Patreon lead', rr: 'Posted on Royal Road', pat: 'Posted on Patreon' };
-
-export function ReleaseDialog() {
-  const p = S.p, st = p.settings, sc = st.sched;
-  const chs = chaptersIn().map(id => N(id));
-  const li = statusIndex(st.launch.status);
-  const isReady = c => li >= 0 && chapterStatus(c.id) >= li;
-  const readyN = chs.filter(isReady).length;
-  const rel = c => c.rel || {};
-  const setRel = (c, patch) => setMeta(c.id, { rel: { ...rel(c), ...patch } });
-  const setSc = patch => { Object.assign(sc, patch); touch(); };
-  const fill = () => {
-    const plan = planDates(chs.map(rel), sc, dayKey());
-    let n = 0;
-    chs.forEach((c, i) => { const r = rel(c); if (!r.rrDone) n++; c.rel = { ...r, rr: plan.rr[i] || '', pat: plan.pat[i] || '' }; });
-    touch();
-    const kept = chs.length - n;
-    toast(kept ? `Dates filled in for the ${n} chapter${n === 1 ? '' : 's'} not posted yet, carrying on from ${fmtDate(plan.from, { weekday: 'short', month: 'short', day: 'numeric' })}. Chapters already posted keep their dates.` : 'Dates filled in for every chapter.', { ms: 8000 });
-  };
-  // how far the finished, unposted chapters carry the schedule
-  let runway = '', queued = 0;
-  for (const c of chs) { if (rel(c).rrDone) continue; if (!isReady(c)) break; queued++; if (rel(c).rr) runway = rel(c).rr; }
-  const backlog = chs.filter(c => isReady(c) && !rel(c).rrDone).length;
-  const onRR = chs.filter(c => rel(c).rrDone).length, onPat = chs.filter(c => rel(c).patDone).length;
-  const patAhead = chs.filter(c => rel(c).patDone && !rel(c).rrDone).length;
-  // goals: before launch, chapters ready; after it, usually a backlog to keep or a Patreon lead
-  if (!Array.isArray(st.goals) || !st.goals.length) st.goals = [{ id: 'launch', kind: 'ready', target: st.launch.target || 25 }];
-  const goals = st.goals;
-  const counts = { ready: readyN, backlog, patAhead, rr: onRR, pat: onPat };
-  const setGoal = (i, patch) => { Object.assign(goals[i], patch); touch(); };
-  const launched = onRR > 0 || (sc.start && sc.start <= dayKey());
-  const patWords = chs.filter(c => rel(c).patDone).reduce((t, c) => t + wcOf(c.id), 0);
-  return (
-    <Dialog title="Release tracker" onClose={closeDialog} wide>
-      <div class="figs">
-        <div><b>{backlog}</b><span>in the backlog: finished, not yet on Royal Road</span></div>
-        <div><b>{onRR}</b><span>posted on Royal Road</span></div>
-        <div><b>{onPat}</b><span>on Patreon{patAhead ? `, ${patAhead} ahead of Royal Road` : ''}</span></div>
-        <div><b>{fmtNum(patWords)}</b><span>words on Patreon</span></div>
-      </div>
-      <h3>Goals</h3>
-      {goals.map((g, gi) => {
-        const k = GOAL_KINDS[g.kind] ? g.kind : 'ready', have = counts[k], v = g.target ? Math.min(1, have / g.target) : 0;
-        return (
-          <div class={`pass goal-row ${have >= g.target ? 'met' : ''}`} key={g.id}>
-            <i class="bar big" style={`--v:${v}`} />
-            <span><b>{have} of {g.target}</b> {GOAL_KINDS[k](st.launch.status)}{have >= g.target ? ' ✓' : ''}</span>
-            <span class="goal-ed">
-              <select class="field" aria-label="What this goal counts" value={k} onChange={e => setGoal(gi, { kind: e.target.value })}>
-                {Object.keys(GOAL_KINDS).map(x => <option key={x} value={x}>{GOAL_NAMES[x]}</option>)}
-              </select>
-              <input class="field" type="number" min="1" aria-label="Target" value={g.target} onChange={e => setGoal(gi, { target: Math.max(1, +e.target.value || 1) })} />
-              <Btn icon="x" title="Remove this goal" disabled={goals.length < 2} onClick={() => { goals.splice(gi, 1); touch(); }} />
-            </span>
-          </div>
-        );
-      })}
-      <p class="btn-row"><button class="btn" onClick={() => { goals.push({ id: uid(), kind: launched ? 'backlog' : 'ready', target: 10 }); touch(); }}><Icon n="plus" /><span>Add a goal</span></button>
-        {launched && goals.some(g => g.kind === 'ready') && <button class="btn link" onClick={() => { for (const g of goals) if (g.kind === 'ready') g.kind = 'backlog'; touch(); toast('Launch goal switched to a backlog goal.'); }}>You have launched: track the backlog instead of chapters before launch</button>}</p>
-      <p class="muted">{queued ? `${queued} finished chapter${queued > 1 ? 's are' : ' is'} waiting to post${runway ? `, enough to last through ${fmtDate(runway, { weekday: 'short', month: 'short', day: 'numeric' })}` : ''}.` : 'No finished chapters are waiting to post yet.'} A chapter counts as finished when every scene in it has reached the status you choose here.</p>
-      <div class="row3">
-        <Field label="Counts as finished at">
-          <select class="field" value={st.launch.status} onChange={e => { st.launch.status = e.target.value; touch(); }}>{st.statuses.map(s => <option key={s.name}>{s.name}</option>)}</select>
-        </Field>
-      </div>
-
-      <h3>Posting schedule</h3>
-      <div class="row3">
-        <Field label="Launch day"><input class="field" type="date" value={sc.start} onChange={e => setSc({ start: e.target.value })} /></Field>
-        <Field label="Post daily for the first"><span class="suffix"><input class="field" type="number" min="0" value={sc.daily} onChange={e => setSc({ daily: +e.target.value || 0 })} /><span>chapters</span></span></Field>
-        <Field label="Patreon runs ahead by"><span class="suffix"><input class="field" type="number" min="0" value={sc.ahead} onChange={e => setSc({ ahead: +e.target.value || 0 })} /><span>chapters</span></span></Field>
-      </div>
-      <div class="dow">
-        <span class="fld-l">Then post on</span>
-        {DOW.map((d, i) => <button key={d} class={`tag ${sc.days.includes(i) ? 'on' : ''}`} aria-pressed={sc.days.includes(i)} onClick={() => setSc({ days: sc.days.includes(i) ? sc.days.filter(x => x !== i) : [...sc.days, i].sort() })}>{d}</button>)}
-        <span class="spacer" />
-        <button class="btn primary" disabled={!sc.start && !chs.some(c => rel(c).rrDone)} onClick={fill} title="Gives every chapter not posted yet a Royal Road and Patreon date. Posted chapters keep theirs.">Fill in dates</button>
-      </div>
-
-      <table class="tbl rel">
-        <thead><tr><th>#</th><th>Chapter</th><th>Words</th><th>Status</th><th>Royal Road</th><th>Patreon</th></tr></thead>
-        <tbody>{chs.map((c, i) => {
-          const si = chapterStatus(c.id), wc = wcOf(c.id), r = rel(c);
-          return (
-            <tr key={c.id} class={isReady(c) ? 'ready' : ''}>
-              <td>{i + 1}</td>
-              <td><button class="btn link" onClick={() => { closeDialog(); select(c.id); }}>{chapterName(c.id)}</button></td>
-              <td>{fmtNum(wc)}{st.chapterTarget ? <i class="bar" style={`--v:${Math.min(1, wc / st.chapterTarget)}`} /> : null}</td>
-              <td>{si >= 0 ? <span class="stamp" style={`color:${st.statuses[si].color}`}>{st.statuses[si].name}</span> : <span class="muted">Not set</span>}</td>
-              <td><span class="cell"><input type="date" class="field" value={r.rr || ''} aria-label="Royal Road date" onChange={e => setRel(c, { rr: e.target.value })} /><Check label="Posted" checked={r.rrDone} onChange={v => setRel(c, { rrDone: v })} /></span></td>
-              <td><span class="cell"><input type="date" class="field" value={r.pat || ''} aria-label="Patreon date" onChange={e => setRel(c, { pat: e.target.value })} /><Check label="Posted" checked={r.patDone} onChange={v => setRel(c, { patDone: v })} /></span></td>
-            </tr>
-          );
-        })}</tbody>
-      </table>
-      {!chs.length && <p class="muted">Add chapters to the Manuscript and they will show up here.</p>}
-    </Dialog>
-  );
-}
-
 // ---------- compile ----------
 const rrOpts = { heading: 'none', sep: '* * *', sceneTitles: false, keepMarks: false };
-export async function copyChapterRR(id) {
+export async function copyChapterRR(id, site = 'Royal Road') {
   const n = N(id);
   // the same scenes compile would use: ones switched off with “Include when compiling” stay out
   const all = docsUnder(id).filter(d => (S.texts[d] || '').trim());
@@ -378,7 +247,7 @@ export async function copyChapterRR(id) {
   try {
     await copyRich(toHtml(items, rrOpts, true), toText(items, rrOpts));
     const left = all.length - scenes.length;
-    toast(`“${n.title}” copied with its formatting. Paste it into Royal Road’s editor.${left ? ` ${left} scene${left > 1 ? 's' : ''} with “Include when compiling” off ${left > 1 ? 'were' : 'was'} left out.` : ''}`);
+    toast(`“${n.title}” copied with its formatting. Paste it into ${site}’s editor.${left ? ` ${left} scene${left > 1 ? 's' : ''} with “Include when compiling” off ${left > 1 ? 'were' : 'was'} left out.` : ''}`);
   } catch (e) { toast('Could not copy: ' + e.message, { kind: 'err' }); }
 }
 

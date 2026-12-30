@@ -1,0 +1,45 @@
+// The release tracker's layout: what is next, marking as posted with undo, folded settings, the chapter list.
+import { open, check, failCount } from './lib.mjs';
+const one = async phone => {
+  const w = phone ? 'phone: ' : 'PC: ';
+  const { browser, page, errs } = await open(phone ? { viewport: { width: 390, height: 844 }, ctx: { hasTouch: true, isMobile: true } } : { viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(6000);
+  const ev = (f, x) => page.evaluate(f, x), wait = ms => page.waitForTimeout(ms), rel = i => ev(i => __blot.S.p.nodes[window.__c[i]].rel || {}, i);
+  await ev(() => {
+    const { S, store } = __blot, p = S.p; p.nodes.manuscript.children = [];
+    window.__day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    window.__c = Array.from({ length: 14 }, (_, i) => { const c = store.addNode('manuscript', 'folder', { title: 'Part ' + (i + 1) }), d = store.addNode(c, 'doc', { title: 'S', text: 'Words here.' }); p.nodes[d].status = i < 4 ? 'Final' : 'First draft'; return c; });
+    S.ui.toasts = []; store.touch(); store.openDialog('release');
+  });
+  await wait(300);
+  check(w + 'with nothing planned, the schedule is open and asks for a launch day', await page.locator('.dow').count() === 1 && (await page.locator('.dialog').innerText()).includes('Pick a launch day'));
+  check(w + 'Patreon stays out of sight until it is used', await page.locator('.rl-next').count() === 1 && await page.locator('.rl-mark.pat').count() === 0);
+  await page.fill('.dialog input[type=date] >> nth=0', await ev(() => __day(1))); await page.click('.dialog button:has-text("Fill in dates")'); await wait(200);
+  check(w + 'dates fill in and the schedule folds away', (await rel(0)).rr === await ev(() => __day(1)) && await page.locator('.dow').count() === 0);
+  await page.locator('.toast button:has-text("Undo")').first().click(); await wait(150);
+  check(w + 'and Undo takes them back', !(await rel(0)).rr);
+  await ev(() => { __blot.S.ui.toasts = []; __blot.store.touch(); }); await page.click('.dialog button:has-text("Fill in dates")'); await wait(150);
+  check(w + 'the card says what is next and when', /Part 1\b/.test(await page.locator('.rl-next.rr').innerText()) && /tomorrow/.test(await page.locator('.rl-next.rr').innerText()));
+  await page.click('.rl-next.rr button:has-text("Mark as posted")'); await wait(200);
+  let r = await rel(0);
+  check(w + 'Mark as posted ticks it, dated today, and moves on to the next', r.rrDone && r.rr === await ev(() => __day(0)) && /Part 2\b/.test(await page.locator('.rl-next.rr').innerText()));
+  await page.locator('.toast:has-text("Part 1") button:has-text("Undo")').click(); await wait(150); r = await rel(0);
+  check(w + 'Undo puts the tick and the date back', !r.rrDone && r.rr === await ev(() => __day(1)));
+  check(w + 'the list starts with ten', await page.locator('.rl-row').count() === 10);
+  await page.locator('.rl-head').nth(2).click(); await wait(100);
+  await page.click('.rl-edit button:has-text("all before it")'); await wait(150);
+  check(w + 'catching up: this and all before it are marked', (await rel(0)).rrDone && (await rel(2)).rrDone && !(await rel(3)).rrDone);
+  check(w + 'the strip and the key agree', await page.locator('.rl-strip i.rr').count() === 3 && await page.locator('.rl-strip i').count() === 14 && /3\s+on Royal Road/.test(await page.locator('.rl-key').innerText()), await page.locator('.rl-key').innerText());
+  await ev(() => { __blot.S.p.settings.sched.ahead = 2; __blot.S.p.nodes[__c[3]].rel.rr = __day(-2); __blot.S.ui.toasts = []; __blot.store.touch(); }); await wait(150);
+  check(w + 'a late chapter says so, and Patreon has its own card once it runs ahead', /2 days late/.test(await page.locator('.rl-next.rr').innerText()) && await page.locator('.rl-next.pat').count() === 1);
+  await page.click('.rl-next.pat button:has-text("Mark as posted")'); await wait(150);
+  check(w + 'Patreon is marked on its own', (await rel(3)).patDone && !(await rel(3)).rrDone && /1 ahead/.test(await page.locator('.rl-sum').innerText()));
+  await page.click('.rl-fold'); await wait(100);
+  check(w + 'posted chapters are kept in a fold', await page.locator('.rl-row.rr').count() === 3);
+  const wide = await ev(() => { const b = document.querySelector('.d-body'), R = b.getBoundingClientRect().right; return b.scrollWidth > b.clientWidth + 1 || [...b.querySelectorAll('*')].some(e => e.getBoundingClientRect().right > R + 1); });
+  check(w + 'nothing runs off the side', !wide);
+  check(w + 'no page errors', !errs.length, errs.join(' | '));
+  await browser.close();
+};
+await Promise.all([one(false), one(true)]);
+console.log(failCount() ? 'FAILED' : 'ALL PASSED');

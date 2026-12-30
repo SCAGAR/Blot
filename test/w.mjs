@@ -49,9 +49,9 @@ await page.keyboard.press('Escape'); await wait(200);
 // release tracker counts
 await ev(() => { const { S } = __blot; const c = S.p.nodes.manuscript.children[0]; S.p.nodes[c].status = 'Final'; S.p.nodes[c].rel = { patDone: true }; __blot.store.touch(); });
 await page.click('.b-tools button[title="Release tracker"]'); await wait(300);
-const figs = await page.locator('.figs').innerText();
+const figs = await page.locator('.rl-sum').innerText();
 check('release tracker shows the backlog', /in the backlog/.test(figs), figs);
-check('and Patreon chapters', /on Patreon/.test(figs) && /ahead of Royal Road/.test(figs), figs);
+check('and Patreon chapters', /Patreon has 1 chapter/.test(figs) && /ahead of Royal Road/.test(figs), figs);
 console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'no page errors');
 console.log(failCount() || errs.length ? 'FAILED' : 'ALL PASSED');
 await browser.close();

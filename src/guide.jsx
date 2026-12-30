@@ -113,6 +113,7 @@ export const SECTIONS = [
       '**Text size**, **Margins**, **Line spacing** and **Page width**: use the slider, tap or hold − and +, or tap the number and type.',
       '**Fill the screen** uses the whole width, less the margins.',
       '**Theme** switches between your favourite themes.',
+      '**Editing timer** switches to Editing and starts the timer. Tap the timer at the top right to pause it or carry on.',
       '**Pomodoro** puts a small timer at the top right. Set how long to write and how long to rest.',
       '**Reset** puts the page back as it was.',
     ]],
@@ -227,6 +228,7 @@ export const SECTIONS = [
       'Tap **Done, choose next** when a scene is finished. The binder opens so you can choose the next one.',
       'Tap the **tick** beside the timer to finish the session and see its summary.',
     ]],
+    ['p', 'You can start and pause the timer in focus mode too: tap the small blot at the top left, then **Editing timer**.'],
     ['p', 'Switching to **Writing** pauses the timer. Switching back carries on with the same session, even after Blot closes. A session left paused from an earlier day is filed under that day.'],
     ['h', 'On more than one device'],
     ['p', 'With a synced project folder, a session follows you. Pause on the tablet, wait for the folder to sync, and the PC shows the time so far, ready to carry on or finish. Each device needs an up-to-date Blot.'],
@@ -235,12 +237,18 @@ export const SECTIONS = [
   ['stats', 'Stats and releases', [
     ['p', '**Stats** has your words per day, streak, goals and every session. Tap **Edit** on a session to change its minutes or words, or remove it. If a timer ran away, trim or discard it there.'],
     ['img', 'stats', 'Writing stats.'],
+    ['p', 'The blot fills as you near your goal for the day. Words written and minutes edited each have a goal under **Goals**, and reaching either one is enough. The same blot is at the bottom right of the main screen.'],
+    ['p', 'Under the last 7 days, choose **Words** or **Editing** to see the week either way.'],
     ['h', 'The release tracker'],
     ['ul', [
-      '**Release** shows your backlog (written but not posted), what is on Royal Road and Patreon, and how far ahead Patreon is.',
-      'Set your own goals: chapters ready before launch, a backlog to keep, a Patreon lead, or chapters posted. Add as many as you like.',
-      '**Fill in dates** schedules the chapters not posted yet. It never changes the dates of ones already posted.',
+      '**The strip** at the top has one block for each chapter: on Royal Road, only on Patreon so far, finished, or still being written. Under it is your backlog and how long it lasts.',
+      '**Next on** Royal Road and Patreon show the chapter to post and its day. **Copy the text**, paste it into the site, then tap **Mark as posted**.',
+      '**Goals**: tap **Edit** to choose what to count, such as a backlog to keep or a Patreon lead, and the status at which a chapter is finished.',
+      '**Schedule**: tap **Edit** to set your launch day, posting days and how far ahead Patreon runs. **Fill in dates** then dates every chapter not posted yet. Ones already posted keep their dates.',
+      '**To post** lists the rest. Tap a chapter to change its dates or tick it as posted. If you are catching up, one button there marks it and all before it as posted.',
     ]],
+    ['img', 'release', 'The release tracker.'],
+    ['p', 'The Patreon parts appear once the schedule has Patreon running ahead, or a chapter is ticked as posted there.'],
   ]],
   ['compile', 'Compile and post', [
     ['ol', [
@@ -300,7 +308,7 @@ export const SECTIONS = [
     ['h', 'Anywhere'],
     ['keys', [
       ['Ctrl+P', 'Search and jump'], ['Ctrl+\\', 'Show or hide the binder'], ['Ctrl+Alt+N', 'New scene'],
-      ['Ctrl+Shift+E', 'Switch between Writing and Editing'], ['Space', 'Float what is selected in the binder'], ['Esc', 'Close what is on top'],
+      ['Ctrl+Shift+E', 'Switch between Writing and Editing'], ['Space', 'Float what is selected in the binder'], ['Esc', 'Close what is on top, or leave focus mode'],
     ]],
     ['h', 'Outline and Story page'],
     ['keys', [

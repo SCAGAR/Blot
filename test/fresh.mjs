@@ -99,6 +99,7 @@ await ev(id => __blot.store.select(id), ids.a); await wait(200);
 await clearToasts();
 await page.click('.b-tools button[title="Release tracker"]'); await wait(300);
 check('the release tracker starts with the launch goal', (await page.locator('.goal-row').count()) === 1 && (await page.locator('.goal-row').innerText()).includes('of 25'));
+await page.click('.rl-two section:has-text("Goals") h3 .btn'); await wait(100);
 await page.selectOption('.goal-row select', 'backlog'); await wait(150);
 await page.fill('.goal-row input[type=number]', '12'); await page.locator('.goal-row input[type=number]').dispatchEvent('change'); await wait(150);
 const g = await ev(() => __blot.S.p.settings.goals);

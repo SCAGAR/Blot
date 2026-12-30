@@ -103,7 +103,7 @@ await page.click('.dialog button:has-text("Fill in dates")');
 await wait(150);
 const rel = await ev(() => __blot.S.p.nodes.manuscript.children.map(c => __blot.S.p.nodes[c].rel?.rr));
 check('schedule fills dates', rel[0] === '2026-12-01' && rel[1] === '2026-12-02', JSON.stringify(rel));
-check('readiness counts polished chapters', (await page.textContent('.dialog .pass')).includes('1 of 25'), await page.textContent('.dialog .pass'));
+check("readiness counts polished chapters", (await page.textContent('.dialog .pass')).includes('1 of 25'), await page.textContent('.dialog .pass'));
 await page.screenshot({ path: 'test/release.png' });
 await page.click('.d-head button[title="Close"]');
 const sched = await ev(() => { /* schedule maths: 3 daily then Mon/Wed/Fri */ return null; });

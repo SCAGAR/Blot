@@ -253,3 +253,7 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - The storm's lightning is one soft swell and fade many seconds apart. Keep it that way: fast flashing can harm people with photosensitive epilepsy.
 - Theme groups: moving themes, Campfire included, are `Live themes`.
 - `pomo.jsx` keeps the time a phase ends (`prefs.pomoRun.end`), not a count, so sleep, reloads and closing the app do not upset it. It is per device. The number shows whole minutes while running so nothing flickers while you write, which also suits e-ink.
+- The day's goal (`dayGoal` in store.js) is met by words (`settings.dailyGoal`) or by minutes of editing (`settings.dailyEdit`, 60 when unset), whichever is further along. They are not added together. `prefs.statWeek` picks how the last 7 days are shown.
+- `release.jsx` is the release tracker, reordered around what to do next. The data (`rel`, `sched`, `goals`, `launch`) is unchanged. Changes made by its buttons carry an Undo.
+- Focus mode's corner (`.fm-corner`) holds the editing timer (`EditTimer` in app.jsx) and the pomodoro.
+- Esc leaves focus mode in one press even when the editor has used the key to drop a selection (`escFocus` in app.jsx).

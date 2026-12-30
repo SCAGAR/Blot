@@ -8,7 +8,7 @@ await page.click('.dialog .seg button:has-text("Guide")'); await wait(300);
 check('the guide opens in Settings', await page.locator('.guide .gsec').count() >= 8);
 check('the first section shows a picture', await page.locator('.guide figure img').count() >= 1);
 await page.click('.guide .gh:has-text("Stats and releases")'); await wait(200);
-check('another section opens with its picture', await page.locator('.guide figure img').count() === 1);
+check('another section opens with its picture', await page.locator('.guide figure img').count() === 2);
 // the guide's own search
 const find = async q => { await page.fill('.guide .g-find', q); await wait(150); };
 await find('margins');
@@ -30,7 +30,7 @@ for (let i = 0; i < heads; i++) {
   pics += await page.locator('.guide .gb figure img').count();
 }
 check('every section opens and reads cleanly', heads >= 20 && !stray, stray);
-check('all eleven pictures are used', pics === 11, String(pics));
+check('all twelve pictures are used', pics === 12, String(pics));
 const guideSrc = (await import('node:fs')).readFileSync(new URL('../src/guide.jsx', import.meta.url), 'utf8');
 check('the guide covers the plan, the chat copy and its shortcuts', ['Tie a string', 'Copy the whole plan', 'Paste it back', 'short code in brackets', 'Ctrl+A, then Ctrl+C', 'Use as synopsis'].every(t => guideSrc.includes(t)) && !/\*\*(Board|Map|Sort|Tie to…)\*\*/.test(guideSrc));
 await page.setViewportSize({ width: 390, height: 800 }); await wait(200);

@@ -1,6 +1,9 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
 export const VERSION = '2026.12.30b';
 export const NEWS = [
+  'The day’s goal fills by words or by time spent editing, whichever is further along. Set both in Stats. The last 7 days can be counted in words or in editing time.',
+  'The release tracker is laid out afresh. What to post next is at the top, with buttons to copy it and mark it as posted, then your goals and schedule, then the chapters. It all fits on a phone, and Undo takes back a filled-in date or a posted mark.',
+  'Focus mode can start and pause the editing timer: tap the blot at the top left, then Editing timer. Esc now leaves focus mode in one press even with text selected.',
   'Seven new themes that move: Rainy meadow (long grass and poppies blowing in the rain), Raging storm (a ship, a lighthouse, lightning), Tokyo window, Rainy city window, Lo-fi room (with a cat and a record player), Jellyfish, and Snowed in.',
   'Every theme that moves is now under “Live themes” in Settings, Look, below Light and Dark.',
   'Focus mode has a small pomodoro. Turn it on from the blot at the top left, then tap the ring at the top right to start or pause. It goes on to the break by itself, then waits for you.',

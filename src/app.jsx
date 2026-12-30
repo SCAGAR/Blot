@@ -5,18 +5,19 @@ import { VERSION } from './version.js';
 import {
   S, N, emit, on, toast, ask, openDialog, closeDialog, closeModal, setPref,
   togglePause, addNear, addNode, moveNode, trashNode, restoreNode, purgeNode, emptyTrash, duplicateNode, setMeta, toggleOpen, select,
-  setText, rootOf, docsUnder, wcOf, chapterOf, chapterName, isChapter, hasParts, pathTitles, isRoot, isInside, setMode, sessionActive, dayStats, finishEditing, parkedSession, parkedTime, dockPop, addPicture, rememberPlaces, movedToast, undoMove,
+  setText, rootOf, docsUnder, wcOf, chapterOf, chapterName, isChapter, hasParts, pathTitles, isRoot, isInside, setMode, sessionActive, dayStats, dayGoal, finishEditing, parkedSession, parkedTime, dockPop, addPicture, rememberPlaces, movedToast, undoMove,
   passTouch, passDone, passProgress, sceneProgress, listSnaps, addSnap, restoreSnap, touch,
 } from './store.js';
 import { makeEditor, makePlain } from './editor.js';
 import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, spellIgnore, spellUnignore, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
 import { suggest, addWords } from './spell.js';
+import { ReleaseDialog } from './release.jsx';
 import { Pomo, PomoSettings } from './pomo.jsx';
 import { Scenery } from './scenery.jsx';
 import { closePicker, pickerOpen } from './picker.js';
 import { Icon, Blot, Btn, Seg, Dialog, ModalHost, Toasts, MenuHost, openMenu, beginDrag, isDragging, touchLike, pointerKind, keepFocus, useStore, Field, Check, LiveInput, Num } from './ui.jsx';
-import { fmtNum, fmtClock, fmtDur, fmtTime, dayKey, findMarks, countWords, inlinePlain, inlineHtml, stripMarks, mdBlocks, hash, debounce } from './util.js';
-import { Corkboard, TrashView, StatsDialog, ReleaseDialog, CompileDialog, SettingsDialog, ProjectsDialog, copyChapterRR, THEMES } from './panels.jsx';
+import { fmtNum, fmtHm, fmtClock, fmtDur, fmtTime, dayKey, findMarks, countWords, inlinePlain, inlineHtml, stripMarks, mdBlocks, hash, debounce } from './util.js';
+import { Corkboard, TrashView, StatsDialog, CompileDialog, SettingsDialog, ProjectsDialog, copyChapterRR, THEMES } from './panels.jsx';
 import { MarkupView, useInk, align, pathOf } from './ink.jsx';
 import { db } from './db.js';
 import { ManuscriptView } from './manuscript.jsx';
@@ -961,6 +962,25 @@ function ModeSwitch() {
   </>);
 }
 
+// the editing timer in focus mode, at the top right: tap to pause it or carry on. Minutes while it runs, seconds when paused.
+function EditTimer() {
+  const on = S.mode === 'edit', parked = on ? null : parkedSession(), shown = S.ui.focus && (on || parked), [, tick] = useState(0);
+  useEffect(() => {
+    if (!shown || !on) return;
+    const t = setInterval(() => tick(v => v + 1), 5000);
+    return () => clearInterval(t);
+  }, [shown, on]);
+  if (!shown) return null;
+  const going = on && !S.session?.paused, ms = on ? sessionActive() : parkedTime();
+  return (
+    <div class={`pomo edit ${going ? 'going' : 'held'}`}>
+      <button class="pomo-main" title={going ? 'Pause the editing timer' : 'Carry on with the editing timer'} aria-label={`Editing timer, ${fmtHm(ms)}. ${going ? 'Pause' : 'Carry on'}`} {...keepFocus} onClick={() => (on ? togglePause() : setMode('edit'))}>
+        <Icon n="pen" s={14} /><span class="pomo-t">{going ? fmtHm(ms) : fmtClock(ms)}</span><Icon n={going ? 'pause' : 'play'} s={16} />
+      </button>
+    </div>
+  );
+}
+
 function TopBar() {
   const n = N(S.sel);
   const titles = pathTitles(S.sel);
@@ -1011,13 +1031,18 @@ function TopBar() {
 }
 
 function StatusBar() {
+  const [, tick] = useState(0);
+  useEffect(() => { // the editing time in the day's goal moves on without a key being pressed
+    if (S.mode !== 'edit') return;
+    const t = setInterval(() => tick(v => v + 1), 20000);
+    return () => clearInterval(t);
+  }, [S.mode]);
   const p = S.p, n = N(S.sel);
   if (!n) return null;
   const ch = chapterOf(S.sel);
   const target = p.settings.chapterTarget;
   const chWc = ch ? wcOf(ch) : 0;
-  const today = Math.max(0, dayStats()[dayKey()]?.written || 0);
-  const goal = p.settings.dailyGoal || 0;
+  const day = dayGoal(), byTime = day.lead === 'edit';
   const s = S.session;
   const pass = S.mode === 'edit' ? passProgress() : null;
   return (
@@ -1031,7 +1056,7 @@ function StatusBar() {
       {s && s.type === 'write' && <span class="st">this session <b>{fmtNum(s.added - s.cut)}</b></span>}
       {pass && pass.total > 0 && <span class="st">{p.pass.name} <b>{Math.round(100 * pass.got / pass.total)}%</b><i class="bar" style={`--v:${pass.got / pass.total}`} /></span>}
       <button class="st goal" onClick={() => openDialog('stats')} title="Writing stats">
-        <Blot s={18} fill={goal ? today / goal : 0} /><b>{fmtNum(today)}</b>{goal ? <> of {fmtNum(goal)} today</> : <> today</>}
+<Blot s={18} fill={day.fill} /><b>{byTime ? fmtHm(day.ms) : fmtNum(day.words)}</b>{byTime ? ` of ${fmtHm(day.goalMs)} editing` : day.goal ? ` of ${fmtNum(day.goal)}` : ''}<span class="st-today"> today</span>
       </button>
     </footer>
   );
@@ -1453,6 +1478,7 @@ function FocusBar() {
       <Seg label="Typeface" value={p.font} onChange={v => { setPref('font', v); remeasure(); }} options={[{ v: 'serif', label: 'Serif' }, { v: 'sans', label: 'Sans' }, { v: 'mono', label: 'Mono' }]} />
       <button class="btn" title="Switch between your favourite themes" {...keepFocus} onClick={e => themeMenu(e)}><Icon n="sun" /><span>Theme</span></button>
       <span class="fb-break" />
+      <button class={`btn ${S.mode === 'edit' ? 'on' : ''}`} aria-pressed={S.mode === 'edit'} title={S.mode === 'edit' ? 'Back to Writing. This pauses the editing timer.' : 'Switch to Editing and time it'} {...keepFocus} onClick={() => setMode(S.mode === 'edit' ? 'write' : 'edit')}><Icon n="pen" /><span>Editing timer</span></button>
       <PomoSettings />
       <span class="fb-break" />
       <Num slider label="Margins" unit="px" value={side} min={0} max={240} step={4} title="Space at the left and right of the text, in focus mode on this device" onChange={v => { setPref('fmSide', v); remeasure(); }} />
@@ -1638,6 +1664,9 @@ export function App() {
   useEffect(() => {
     if (narrow()) { S.ui.binder = false; S.ui.insp = false; emit(); }
     else if (matchMedia('(max-width: 1450px)').matches) { S.ui.insp = false; emit(); }
+    let escFocus = false; // seen before the editor acts on the key: focus mode, with no list of names open over the text
+    const pre = e => { escFocus = e.key === 'Escape' && S.ui.focus && !!e.target.closest?.('.cm-content') && !document.querySelector('.cm-tooltip-autocomplete'); };
+    window.addEventListener('keydown', pre, true);
     const key = e => {
       const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (mod && !e.shiftKey && (k === 'p' || k === 'k')) { e.preventDefault(); S.ui.palette = true; emit(); }
@@ -1648,7 +1677,8 @@ export function App() {
         const n = N(S.sel);
         if (n && rootOf(S.sel) !== 'trash' && (n.type === 'doc' || n.type === 'folder') && !isRoot(S.sel)) { e.preventDefault(); S.ui.pop = S.ui.pop === S.sel ? null : S.sel; emit(); }
       }
-      else if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.cm-search')) closeTop();
+      // the editor uses Esc to drop a selection; in focus mode one press leaves all the same
+      else if (e.key === 'Escape' && (!e.defaultPrevented || escFocus) && !document.querySelector('.cm-search')) closeTop();
     };
     window.addEventListener('keydown', key);
     // turning the tablet to portrait: tuck the side panels away so the page is never buried
@@ -1715,7 +1745,7 @@ export function App() {
         <Guard name="status"><StatusBar /></Guard>
         {S.ui.focus && isDoc && S.prefs.typewriter && <div class="focus-blur" aria-hidden="true" />}
         {S.ui.focus && <FocusBar />}
-        <Pomo />
+        <div class="fm-corner"><EditTimer /><Pomo /></div>
         {S.ui.focus && <button class="unfocus" onClick={() => { S.ui.focus = false; emit(); }} title="Leave focus mode (Esc)"><Icon n="x" /></button>}
       </main>
       <Guard name="inspector" key={'i' + S.sel}><Inspector /></Guard>

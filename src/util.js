@@ -82,6 +82,11 @@ export function fmtDur(ms) {
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${p2(m % 60)} min`;
 }
+// a short length of time: 0 min, 45 min, 2 h, 2 h 5 min
+export function fmtHm(ms) {
+  const m = Math.floor(ms / 60000), h = Math.floor(m / 60);
+  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+}
 export function fmtClock(ms) {
   const s = Math.floor(ms / 1000);
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);

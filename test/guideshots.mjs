@@ -97,10 +97,20 @@ check('the wall lights up a string', await page.locator('.w-string:not(.dim)').c
 await shot('wall');
 await page.keyboard.press('Escape'); await wait(300);
 await page.click('.b-tools button[title="Writing stats"]'); await wait(400); await shot('stats');
+await page.keyboard.press('Escape'); await wait(200);
+await page.evaluate(() => {
+  const { S, store } = __blot, P = S.p, day = n => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const up = id => P.nodes[id].parent, arc = up(up(S.sel)), more = ['Chapter 4: Low water', 'Chapter 5: The ferry', 'Chapter 6: Bright iron', 'Chapter 7: Home'];
+  for (const title of more) store.addNode(store.addNode(arc, 'folder', { title }), 'doc', { title: 'Scene', text: 'word '.repeat(1400) });
+  P.nodes[arc].children.forEach((id, i) => { for (const d of P.nodes[id].children) P.nodes[d].status = i < 5 ? 'Final' : 'First draft'; P.nodes[id].rel = { rr: day(i * 2 - 3), rrDone: i < 2, pat: day(i * 2 - 7), patDone: i < 4 }; });
+  Object.assign(P.settings.sched, { start: day(-3), daily: 2, days: [1, 3, 5], ahead: 2 }); P.settings.goals = [{ id: 'a', kind: 'backlog', target: 5 }, { id: 'b', kind: 'patAhead', target: 2 }];
+  store.touch(); store.openDialog('release');
+});
+await wait(400); check('the release tracker has its two cards', await page.locator('.rl-next').count() === 2); await shot('release');
 await page.keyboard.press('Escape'); await wait(300);
 await page.evaluate(id => { const { S, store } = __blot; S.ui.side = id; S.view = 'side'; store.emit(); document.activeElement?.blur(); }, ids.s2);
 await wait(600); await shot('split');
-check('all eleven pictures', Object.keys(pics).length === 11, Object.keys(pics).join());
+check('all twelve pictures', Object.keys(pics).length === 12, Object.keys(pics).join());
 if (save) fs.writeFileSync('src/guideimgs.js', '// made by test/guideshots.mjs\nexport const GUIDE_IMGS = {\n' + Object.entries(pics).map(([k, v]) => `  ${k}: '${v}',\n`).join('') + '};\n');
 if (process.env.SHOT) for (const [k, v] of Object.entries(pics)) fs.writeFileSync(`${process.env.SHOT}/g-${k}.webp`, Buffer.from(v.split(',')[1], 'base64'));
 console.log(errs.join('\n'));

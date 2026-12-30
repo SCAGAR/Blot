@@ -1,0 +1,54 @@
+// The day's goal by words or by editing time, the week either way, the editing timer in focus mode, and Esc.
+import { open, check, failCount } from './lib.mjs';
+const { browser, page, errs } = await open({ viewport: { width: 412, height: 860 }, ctx: { hasTouch: true, isMobile: true } });
+page.setDefaultTimeout(6000);
+const ev = (f, x) => page.evaluate(f, x), wait = ms => page.waitForTimeout(ms), status = () => page.locator('.st.goal').innerText();
+const sess = (words, min) => ev(([words, min]) => {
+  const t = Date.now(), s = (id, type, o, at = t) => ({ id, type, start: at, end: at, active: 0, words: 0, added: 0, cut: 0, scenes: 1, ...o });
+  __blot.S.p.sessions = [s('a', 'write', { words, active: 60000 }), s('b', 'edit', { active: min * 60000, covered: 10 }), s('c', 'edit', { active: 90 * 60000 }, t - 3 * 864e5)];
+  __blot.S.ui.toasts = []; __blot.store.touch();
+}, [words, min]);
+const fill = () => ev(() => { const r = document.querySelector('.st.goal clipPath rect'); return Math.round((47 - +r.getAttribute('y')) / 46 * 100); });
+await ev(() => { delete __blot.S.p.settings.dailyEdit; });
+await sess(500, 15); await wait(150);
+check('words further along: the blot fills by words', /500\s+of 1,000/.test(await status()) && await fill() === 50, await status() + await fill());
+await sess(200, 45); await wait(150);
+check('editing further along: it fills by editing time (a book from before has 1 h)', /45 min\s+of 1 h editing/.test(await status()) && await fill() === 75, await status() + await fill());
+await sess(0, 60); await ev(() => __blot.store.openDialog('stats')); await wait(250);
+check('an hour of editing alone meets the goal', (await page.locator('.fig-day').innerText()).includes('goal met'), await page.locator('.fig-day').innerText());
+check('the week starts in words', /0\s+words in the last 7 days/.test(await page.locator('.fig-week').innerText()));
+await page.locator('.fig-week button:has-text("Editing")').tap(); await wait(100);
+check('and can be editing time', /2 h 30 min\s+editing in the last 7 days/.test(await page.locator('.fig-week').innerText()), await page.locator('.fig-week').innerText());
+const e = page.locator('label:has-text("Minutes of editing per day") input'); await e.fill('120'); await e.dispatchEvent('change'); await wait(100);
+check('the editing goal can be set', await ev(() => __blot.S.p.settings.dailyEdit) === 120 && (await page.locator('.fig-day').innerText()).includes('of 2 h'));
+await e.fill('0'); await e.dispatchEvent('change'); await wait(100);
+check('0 leaves it out', await ev(() => __blot.store.dayGoal().fill) === 0);
+await ev(() => { __blot.store.closeDialog(); __blot.store.setText(__blot.S.sel, 'She waited by the lake.', 'import'); __blot.S.ui.focus = true; __blot.store.emit(); }); await wait(300);
+
+check('writing in focus mode shows no timer', await page.locator('.pomo.edit').count() === 0);
+await page.tap('.cm-content'); await page.tap('.focus-blot'); await page.tap('.focus-bar button:has-text("Editing timer")'); await wait(1300);
+check('focus mode can start the editing timer', await ev(() => __blot.S.mode === 'edit' && !!__blot.S.session && !__blot.S.session.paused) && await page.locator('.pomo.edit.going').count() === 1);
+await page.tap('.focus-blot'); await page.tap('.pomo.edit button'); await wait(100);
+check('a tap pauses it', await ev(() => __blot.S.session.paused === true) && await page.locator('.pomo.edit.held').count() === 1);
+await page.tap('.pomo.edit button'); await wait(100);
+check('another carries on', await ev(() => !__blot.S.session.paused));
+check('the text keeps the cursor', await ev(() => !!document.activeElement.closest('.cm-editor')));
+await ev(() => { __blot.store.setPref('pomo', { on: true }); }); await wait(100); await page.tap('.fm-corner .pomo:last-child .pomo-main'); await wait(1100); await page.tap('.fm-corner .pomo:last-child .pomo-main'); await page.tap('.pomo.edit button'); await wait(100);
+const fit = await ev(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return [r('.focus-blot').right, r('.fm-corner').left, r('.fm-corner').right, r('.unfocus').left]; });
+check('both timers fit on a phone', fit[0] <= fit[1] + 1 && fit[2] <= fit[3] + 1, fit.join());
+await page.tap('.focus-blot'); await page.tap('.focus-bar button:has-text("Editing timer")'); await wait(100);
+check('switching it off goes back to Writing with the session kept', await ev(() => __blot.S.mode === 'write') && await page.locator('.pomo.edit.held').count() === 1);
+await page.tap('.pomo.edit button'); await wait(100);
+check('and a tap picks it up again', await ev(() => __blot.S.mode === 'edit' && !!__blot.S.session));
+await page.tap('.focus-blot');
+
+const esc = async (name, before) => { await ev(() => { __blot.S.ui.focus = true; __blot.S.ui.focusBar = false; __blot.store.emit(); }); await wait(150); await before(); await page.keyboard.press('Escape'); await wait(150); check('one Esc leaves focus mode: ' + name, await ev(() => !__blot.S.ui.focus)); };
+await esc('while writing', () => page.tap('.cm-content'));
+await esc('with text selected', async () => { await page.tap('.cm-content'); await page.keyboard.press('Control+a'); });
+await esc('with the settings open', () => page.tap('.focus-blot'));
+await ev(() => { __blot.S.ui.focus = false; __blot.store.emit(); }); await page.tap('.cm-content'); await page.keyboard.press('Control+a'); await page.keyboard.press('Escape'); await wait(100);
+check('outside focus mode Esc still just drops the selection', await ev(() => __blot.ed.api.view.state.selection.main.empty));
+check('the text is as it was', await ev(() => __blot.S.texts[__blot.S.sel]) === 'She waited by the lake.');
+check('no page errors', !errs.length, errs.join(' | '));
+console.log(failCount() ? 'FAILED' : 'ALL PASSED');
+await browser.close();

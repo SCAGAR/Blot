@@ -151,7 +151,7 @@ export function uncleanLists(p, before) {
 }
 
 const DEFAULT_SETTINGS = () => ({
-  dailyGoal: 1000, chapterTarget: 2000,
+  dailyGoal: 1000, dailyEdit: 60, chapterTarget: 2000,
   statuses: CLEAN_STATUSES.map(s => ({ ...s })),
   labels: CLEAN_LABELS.map(s => ({ ...s })),
   tags: ['Pacing', 'Tension', 'White room', 'Typo', 'Cut', 'Expand', 'Check'],
@@ -1015,6 +1015,13 @@ export function dayStats() {
   if (s) add({ ...s, words: s.added - s.cut, active: sessionActive() });
   if (S.parked) add({ ...S.parked, active: parkedTime() });
   return map;
+}
+// The day's goal: words written or minutes edited, whichever is further along. lead says which that is.
+export function dayGoal(d = dayStats()[dayKey()]) {
+  const words = Math.max(0, d?.written || 0), ms = d?.editMs || 0, goal = S.p.settings.dailyGoal || 0, goalMs = (S.p.settings.dailyEdit ?? 60) * 60000;
+  const w = goal ? words / goal : 0, e = goalMs ? ms / goalMs : 0;
+  const lead = w === e ? (goalMs && S.mode === 'edit' && !words ? 'edit' : 'words') : e > w ? 'edit' : 'words';
+  return { words, ms, goal, goalMs, fill: Math.max(w, e), lead };
 }
 export function streak(map) {
   const ok = d => d && (d.written > 0 || d.editMs >= 5 * 60000);
