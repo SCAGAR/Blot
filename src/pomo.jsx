@@ -1,4 +1,5 @@
 // A small pomodoro for focus mode: a ring at the top right that empties as the time goes. Tap it to start or pause.
+// It is there unless turned off, with its name beside it until it has been started once.
 // What is kept is the time it ends, not a count, so a sleeping tablet, a reload or a closed app cannot put it out.
 // Settings are per device in prefs.pomo = { on, work, brk, chime }, the run in prefs.pomoRun = { phase, end, left, done, day, held }:
 // end is when a running phase ends (0 when paused), left what remains of a paused one, both in ms (left null: not begun,
@@ -9,7 +10,7 @@ import { Icon, Check, Num, keepFocus } from './ui.jsx';
 import { dayKey } from './util.js';
 
 const MIN = 60000;
-export const pomoSet = () => ({ on: false, work: 25, brk: 5, chime: true, ...S.prefs.pomo });
+export const pomoSet = () => ({ on: true, work: 25, brk: 5, chime: true, ...S.prefs.pomo });
 const long = n => n > 0 && n % 4 === 0; // every fourth break is three times as long
 export const phaseMs = (phase, done) => { const p = pomoSet(); return (phase === 'work' ? p.work : long(done) ? p.brk * 3 : p.brk) * MIN; };
 const fresh = (done, held) => ({ phase: 'work', end: 0, left: null, done, day: dayKey(), held });
@@ -87,7 +88,7 @@ export function Pomo() {
       {begun && <button class="pomo-x" title="Start this one over" aria-label="Start this one over" {...keepFocus} onClick={pomoReset}><Icon n="undo" s={15} /></button>}
       {(begun || r.phase === 'break') && <button class="pomo-x" title={r.phase === 'work' ? 'Skip to the break' : 'Skip the break'} aria-label={r.phase === 'work' ? 'Skip to the break' : 'Skip the break'} {...keepFocus} onClick={pomoSkip}><Icon n="skip" s={15} /></button>}
       <button class="pomo-main" title={`${what}: ${exact} left. Tap to ${r.end ? 'pause' : 'start'}.`} aria-label={`Pomodoro, ${what.toLowerCase()}: ${exact} left. ${r.end ? 'Pause' : 'Start'}`} {...keepFocus} onClick={pomoToggle}>
-        <span class="pomo-t">{text}</span>
+        {!S.prefs.pomoRun && <span class="pomo-name">Pomodoro</span>}<span class="pomo-t">{text}</span>
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" class="pr-bg" /><circle cx="13" cy="13" r="10" class="pr" stroke-dasharray={C} stroke-dashoffset={C * (1 - part)} transform="rotate(-90 13 13)" />{r.end ? <path class="pr-in" d="M10.500 9.500v7M15.500 9.500v7" /> : <path class="pr-in go" d="M11 9.200l5.800 3.800-5.800 3.800z" />}</svg>
       </button>
     </div>

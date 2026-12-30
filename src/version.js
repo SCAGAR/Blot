@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.30c';
+export const VERSION = '2026.12.30d';
 export const NEWS = [
+  'The pomodoro is now there whenever you enter focus mode, at the top right beside the ×. Tap it to start. To hide it, tap the blot at the top left, then Pomodoro.',
   'The Release button has a small red dot when a chapter is due to be posted.',
   'Pomodoro breaks pause the editing timer, and starting the next round carries on with it, so rest no longer counts as editing.',
   'Stats is easier to read on a phone: bigger chart labels, and sessions on two lines each.',

@@ -263,3 +263,7 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2026.12.30d: the pomodoro shows by default
+
+- It was off until turned on inside the blot's box, and could not be found. `pomoSet().on` is now true unless `prefs.pomo.on` is false, and its name shows until the first start (`prefs.pomoRun` unset).
