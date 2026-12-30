@@ -56,6 +56,8 @@ export const SECTIONS = [
     ['p', 'Pick one in **Settings, Look**. The **Late night** group is made for a dark OLED screen: Candlelight, Darkroom and Driftwood keep the text dim and warm on black or nearly black.'],
     ['img', 'night', 'Candlelight, one of the late night themes.'],
     ['ul', [
+      '**Starfield**, **Koi pond**, **Sky lanterns** and **Stained glass** paint a scene behind the whole app. Focus mode shows the most of it.',
+      '**Moving backgrounds**, lower down, holds those scenes and Campfire still.',
       '**☆** keeps a theme with your favourites at the top. Focus mode’s Theme button switches between those.',
       '**↓** tucks a theme into the Rarely used folder.',
       '**My own** lets you choose the page, text and accent colours.',

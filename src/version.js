@@ -1,6 +1,9 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.29e';
+export const VERSION = '2026.12.30';
 export const NEWS = [
+  'Starfield is now a Milky Way: a bright band of blue, green, red, pink and purple across a true black sky, thousands of coloured stars, some that twinkle, and now and then a shooting star.',
+  'Three new themes. Koi pond: koi swim slowly under lily pads. Sky lanterns: paper lanterns rise over a mountain lake at dusk. Stained glass: a jewel-coloured church window with light moving across it. Find them in Settings, Look.',
+  'Those four, and Campfire, move gently behind the page. “Moving backgrounds” in Settings, Look holds them still.',
   'A misspelled word now has an Ignore choice. It stops flagging the word in that scene only and leaves your dictionary alone. The Check tab lists what you ignored, so you can flag it again.',
   'Tapping a drop-down box, such as Status or Label, a second time now closes its list. On Android it used to open again straight away. The lists also follow your theme.',
   'The user guide says more about planning: copying your plan into a chat, the codes that come with it, the new shortcuts, and names Blot offers to follow on the Wall.',

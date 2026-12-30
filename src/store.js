@@ -82,6 +82,7 @@ export function applyPrefs() {
   r.dataset.theme = th;
   r.style.setProperty('--tw-shade', ((p.twShade ?? 55) / 100 * 0.8).toFixed(3));
   r.classList.toggle('caps', p.labels !== false);
+  r.classList.toggle('still', p.themeMove === false);
   r.style.setProperty('--ed-size', p.size + 'px');
   r.style.setProperty('--ed-lh', p.lh);
   r.style.setProperty('--ed-gap', (p.gap ?? 0.85) + 'em');

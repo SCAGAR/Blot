@@ -11,6 +11,7 @@ import {
 import { makeEditor, makePlain } from './editor.js';
 import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, spellIgnore, spellUnignore, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
 import { suggest, addWords } from './spell.js';
+import { Scenery } from './scenery.jsx';
 import { closePicker, pickerOpen } from './picker.js';
 import { Icon, Blot, Btn, Seg, Dialog, ModalHost, Toasts, MenuHost, openMenu, beginDrag, isDragging, touchLike, pointerKind, keepFocus, useStore, Field, Check, LiveInput, Num } from './ui.jsx';
 import { fmtNum, fmtClock, fmtDur, fmtTime, dayKey, findMarks, countWords, inlinePlain, inlineHtml, stripMarks, mdBlocks, hash, debounce } from './util.js';
@@ -1691,6 +1692,7 @@ export function App() {
   const d = S.ui.dialog;
   return (
     <div class={`app ${S.ui.binder ? '' : 'no-binder'} ${S.ui.insp ? '' : 'no-insp'} ${S.ui.focus ? 'focus' : ''} mode-${S.mode}`} style={`--bwu:${S.prefs.bw || PANE.binder.def}px;--iwu:${S.prefs.iw || PANE.insp.def}px`}>
+      <Scenery />
       <Guard name="binder"><Binder /></Guard>
       {S.ui.binder && !S.ui.focus && <Resizer side="binder" />}
       {S.ui.insp && !S.ui.focus && N(S.sel) && <Resizer side="insp" />}

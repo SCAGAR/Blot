@@ -1010,17 +1010,54 @@ html.caps .fmt { min-height: 54px; }
 [data-theme=hoard] .cm-h { color: var(--acc); }
 [data-theme=hoard] ::selection { background: rgba(255, 182, 39, .35); }
 
-[data-theme=cosmos] { --bg: #05060f; --paper: #080a18; --side: #04050c; --ink: #dfe6ff; --mut: #9aa6d6; --faint: #5f6a99; --line: #1b2142; --acc: #8ab4ff; --acc-ink: #050a1a; --acc-soft: #1a2650; --hl: rgba(138, 180, 255, .25); --note: #6a4bc4; --note-ink: #f3eeff; --err: #ff8a9a; --ok: #6ae8b8; --warn: #ffd27a; --c1: #8ab4ff; --c2: #ff9ad5; --shadow: 0 12px 44px rgba(0, 0, 0, .7); --field: rgba(223, 230, 255, .07); color-scheme: dark; }
-[data-theme=cosmos] .main { background:
-  radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, .7), transparent) 0 0 / 210px 190px,
-  radial-gradient(1px 1px at 120px 80px, rgba(255, 255, 255, .5), transparent) 0 0 / 210px 190px,
-  radial-gradient(1.5px 1.5px at 60px 150px, rgba(190, 210, 255, .8), transparent) 0 0 / 330px 270px,
-  radial-gradient(1px 1px at 250px 40px, rgba(255, 220, 240, .6), transparent) 0 0 / 330px 270px,
-  radial-gradient(2px 2px at 170px 300px, rgba(255, 255, 255, .55), transparent) 0 0 / 470px 410px,
-  radial-gradient(ellipse 45% 35% at 8% 100%, rgba(120, 70, 220, .16), transparent 70%),
-  radial-gradient(ellipse 40% 30% at 100% 0%, rgba(60, 120, 255, .14), transparent 70%), var(--paper); }
-[data-theme=cosmos] .binder, [data-theme=cosmos] .insp { background: radial-gradient(ellipse at 0% 0%, rgba(120, 70, 220, .14), transparent 60%), var(--side); }
-
+/* The painted themes (scenery.jsx): the picture lies behind the whole app, the page and side panels let it through, and
+   a soft dark strip under the text keeps it easy to read. */
+[data-theme=cosmos] { --bg: #000; --paper: #000; --side: #04040c; --ink: #e6ebff; --mut: #a9b4e2; --faint: #7480b4; --line: #20264d; --acc: #62d0ff; --acc-ink: #00121c; --acc-soft: #1b2566; --hl: rgba(98, 208, 255, .27); --note: #8a3fd8; --note-ink: #f8f0ff; --err: #ff8096; --ok: #5cf2a8; --warn: #ffd166; --c1: #62d0ff; --c2: #ff7ad0; --shadow: 0 12px 44px rgba(0, 0, 0, .8), 0 0 0 1px #262c5a; --field: rgba(200, 212, 255, .1); --veil: 0, 0, 0; --veil-a: .72; --veil-s: .6; color-scheme: dark; }
+[data-theme=koi] { --bg: #02100f; --paper: #041a1c; --side: #031315; --ink: #e6f5ee; --mut: #a3cabf; --faint: #6f9a90; --line: #17413f; --acc: #ff8a4c; --acc-ink: #220a00; --acc-soft: #5a2a16; --hl: rgba(255, 170, 90, .28); --note: #d14f86; --note-ink: #fff0f6; --err: #ff8f80; --ok: #7ee0a0; --warn: #ffc860; --c1: #ff8a4c; --c2: #ff8fc0; --shadow: 0 12px 44px rgba(0, 10, 12, .75), 0 0 0 1px #17413f; --field: rgba(215, 245, 235, .1); --veil: 2, 17, 19; --veil-a: .74; color-scheme: dark; }
+[data-theme=lanterns] { --bg: #06061c; --paper: #0c0a26; --side: #08071e; --ink: #fff0dc; --mut: #d9b9ae; --faint: #a08494; --line: #37285a; --acc: #ffb347; --acc-ink: #251000; --acc-soft: #59301f; --hl: rgba(255, 179, 71, .28); --note: #b8405e; --note-ink: #fff0ee; --err: #ff8c80; --ok: #9fe09a; --warn: #ffc45c; --c1: #ffb347; --c2: #e87aa8; --shadow: 0 12px 44px rgba(3, 2, 20, .75), 0 0 0 1px #37285a; --field: rgba(255, 235, 215, .1); --veil: 9, 7, 30; --veil-a: .72; color-scheme: dark; }
+[data-theme=glass] { --bg: #08060f; --paper: #0f0b1a; --side: #0a0713; --ink: #f6ecdc; --mut: #cbb8c8; --faint: #937f98; --line: #372b4a; --acc: #ffc93c; --acc-ink: #231500; --acc-soft: #55281f; --hl: rgba(255, 201, 60, .27); --note: #b51f4c; --note-ink: #fff0f3; --err: #ff8a8a; --ok: #6fe0a8; --warn: #ffc93c; --c1: #5b8cff; --c2: #ffc93c; --shadow: 0 12px 44px rgba(0, 0, 0, .8), 0 0 0 1px #3d3054; --field: rgba(246, 236, 220, .1); --veil: 11, 8, 19; --veil-a: .85; color-scheme: dark; }
+.scenery { position: absolute; left: 0; top: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg); contain: strict; }
+.app:has(> .scenery) { overflow: hidden; }
+.scenery canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+:is([data-theme=cosmos], [data-theme=koi], [data-theme=lanterns], [data-theme=glass]) {
+  .main { background: none; }
+  .top, .fmt, .status, .spell-bar { background: rgba(var(--veil), .62); }
+  .stage > :not(.ed-pane):not(.split-drag):not(.touch-menu) { background-color: rgba(var(--veil), .8); }
+  .ed-host { --half: calc(var(--ed-width) / 2 + var(--ed-side)); background: linear-gradient(90deg, transparent calc(50% - var(--half) - 70px), rgba(var(--veil), var(--veil-a)) calc(50% - var(--half) + 14px) calc(50% + var(--half) - 14px), transparent calc(50% + var(--half) + 70px)); }
+  .app.focus .ed-host { --half: calc(var(--fm-width) / 2 + var(--fm-side)); }
+  .ed-pane.typing-centred .ed-host { background-color: transparent; }
+  .plain-editor { background: rgba(var(--veil), var(--veil-a)); }
+  .cm-h { color: var(--acc); }
+  .ed-host .cm-cursor { border-left-color: var(--acc); box-shadow: 0 0 8px var(--acc); }
+  @media (min-width: 901px) { .binder, .insp { background: rgba(var(--veil), var(--veil-s, .72)); } }
+  @media print { .scenery { display: none; } }
+}
+.scenery .tw { animation: twinkle 5.5s ease-in-out infinite alternate; }
+.scenery .tw.b { animation-duration: 7.7s; animation-delay: -4s; }
+@keyframes twinkle { from { opacity: .22; } to { opacity: 1; } }
+.shoot { position: absolute; left: 78%; top: 6%; width: 170px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(120, 200, 255, .7) 20%, transparent); opacity: 0; transform: rotate(-32deg); animation: shoot 19s linear infinite 6s; }
+.shoot.b { left: 34%; top: 2%; background: linear-gradient(90deg, #fff, rgba(255, 130, 220, .7) 20%, transparent); animation-duration: 31s; animation-delay: 15s; }
+@keyframes shoot { 0% { opacity: 0; transform: rotate(-32deg) translateX(0); } .6% { opacity: 1; } 4% { opacity: 0; transform: rotate(-32deg) translateX(-620px); } 100% { opacity: 0; transform: rotate(-32deg) translateX(-620px); } }
+.koi { position: absolute; left: 0; top: 0; offset-rotate: auto; animation: swim linear infinite; }
+.koi svg { display: block; overflow: visible; }
+@keyframes swim { from { offset-distance: var(--from); } to { offset-distance: var(--to); } }
+.koi-tail { transform-origin: -44px 0; animation: tail 1.5s ease-in-out infinite alternate; }
+@keyframes tail { from { transform: rotate(-17deg); } to { transform: rotate(17deg); } }
+.koi-fin { transform-origin: 20px -11px; animation: fin 2.6s ease-in-out infinite alternate; }
+.koi-fin.b { transform-origin: 20px 11px; animation-delay: -1.3s; }
+@keyframes fin { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.ripple { position: absolute; width: 190px; height: 190px; margin: -95px; border-radius: 50%; border: 1.5px solid rgba(190, 245, 235, .55); box-shadow: inset 0 0 0 16px transparent, inset 0 0 0 17.5px rgba(190, 245, 235, .28); opacity: 0; animation: ripple 13s ease-out infinite; }
+@keyframes ripple { 0% { opacity: 0; transform: scale(.04); } 4% { opacity: .85; } 34%, 100% { opacity: 0; transform: scale(1); } }
+.lan { position: absolute; top: 0; margin-left: -30px; transform: translateY(var(--at)); animation: rise linear infinite; }
+@keyframes rise { from { transform: translateY(105vh); } to { transform: translateY(-25vh); } }
+.lan-in { position: relative; transform: scale(var(--s)); animation: sway 9s ease-in-out infinite alternate; }
+.lan-in::before { content: ''; position: absolute; inset: -72px; background: radial-gradient(circle, rgba(255, 150, 50, .42), rgba(255, 110, 40, .13) 42%, transparent 68%); }
+.lan-in svg { position: relative; display: block; overflow: visible; }
+@keyframes sway { from { transform: scale(var(--s)) translateX(-16px) rotate(-4deg); } to { transform: scale(var(--s)) translateX(16px) rotate(4deg); } }
+.sunbeam { position: absolute; inset: -30% -60%; background: linear-gradient(112deg, transparent 34%, rgba(255, 240, 200, .2) 42%, rgba(255, 250, 230, .34) 47%, rgba(255, 240, 200, .16) 52%, transparent 60%); mix-blend-mode: soft-light; animation: beam 38s ease-in-out infinite alternate; }
+@keyframes beam { from { transform: translateX(-26%); } to { transform: translateX(26%); } }
+/* Settings, Look, Moving backgrounds off */
+html.still .main::before, html.still .scenery * { animation: none !important; }
 
 [data-theme=blueprint] { --bg: #0f3b73; --paper: #134784; --side: #0d3466; --ink: #f2f7ff; --mut: #b9cff0; --faint: #7d9cc9; --line: #2c63a6; --acc: #ffd84d; --acc-ink: #1b2a00; --acc-soft: #285a96; --hl: rgba(255, 216, 77, .3); --note: #ffd84d; --note-ink: #1b2a00; --err: #ff9a8a; --ok: #9ff0c0; --warn: #ffd84d; --c1: #ffffff; --c2: #ffd84d; --shadow: 0 12px 44px rgba(0, 10, 30, .5); --field: rgba(242, 247, 255, .09); color-scheme: dark; }
 [data-theme=blueprint] .main { background: linear-gradient(rgba(255, 255, 255, .11) 1px, transparent 1px) 0 0 / 120px 120px, linear-gradient(90deg, rgba(255, 255, 255, .11) 1px, transparent 1px) 0 0 / 120px 120px, linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 24px 24px, var(--paper); }
@@ -1050,7 +1087,10 @@ html.caps .fmt { min-height: 54px; }
 .t-grimoire i { background: linear-gradient(135deg, #1b1128 50%, #f2c14e 50%); box-shadow: 0 0 6px rgba(157, 123, 255, .6); }
 .t-jade i { background: linear-gradient(135deg, #f7f4ea 45%, #2e7d5b 45% 75%, #b8322a 75%); }
 .t-hoard i { background: radial-gradient(circle at 30% 30%, #ffe08a, #ffb627 40%, #7a3a08 100%); }
-.t-cosmos i { background: radial-gradient(1px 1px at 5px 6px, #fff, transparent), radial-gradient(1px 1px at 15px 14px, #fff, transparent), radial-gradient(1.5px 1.5px at 12px 4px, #cfe0ff, transparent), radial-gradient(circle at 0 100%, #5a3bb0, #080a18 70%); }
+.t-cosmos i { background: radial-gradient(1.4px 1.4px at 5px 5px, #7dff6a, transparent), radial-gradient(1.4px 1.4px at 17px 15px, #ff6a4d, transparent), radial-gradient(1.4px 1.4px at 15px 4px, #fff, transparent), radial-gradient(1.2px 1.2px at 4px 16px, #59e0ff, transparent), linear-gradient(135deg, #000 24%, #1f5bff 40%, #d02fc0 52%, #ff9a2e 60%, #000 78%); }
+.t-koi i { background: radial-gradient(ellipse 7px 3.5px at 45% 55%, #ff7a2e 0 70%, transparent 76%), radial-gradient(circle at 92% 10%, #3f9a58 0 5px, transparent 6px), #06343a; }
+.t-lanterns i { background: radial-gradient(circle at 30% 60%, #ffd98a 0 2.5px, rgba(255, 138, 42, .55) 4px, transparent 7px), radial-gradient(circle at 74% 30%, #ffd98a 0 1.5px, rgba(255, 138, 42, .5) 3px, transparent 5px), linear-gradient(#0a0a30, #5a2560 65%, #f08a4a); }
+.t-glass i { background: conic-gradient(from 20deg, #1546d8 0 18%, #111 18% 20%, #e0245a 20% 40%, #111 40% 42%, #f5b81f 42% 60%, #111 60% 62%, #12a874 62% 80%, #111 80% 82%, #8a2be2 82% 98%, #111 98%); }
 
 .t-blueprint i { background: linear-gradient(rgba(255, 255, 255, .35) 1px, transparent 1px) 0 0 / 6px 6px, linear-gradient(90deg, rgba(255, 255, 255, .35) 1px, transparent 1px) 0 0 / 6px 6px, #134784; }
 .t-gameboy i { background: linear-gradient(135deg, #9bbc0f 50%, #0f380f 50%); }

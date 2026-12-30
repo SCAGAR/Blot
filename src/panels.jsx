@@ -523,7 +523,7 @@ function ListEditor({ list, field, withColor }) {
 // [id, name, group]
 export const THEMES = [
   ['paper', 'Paper', 'Light'], ['sepia', 'Sepia', 'Light'], ['frost', 'Frost', 'Light'], ['matcha', 'Matcha', 'Light'], ['jade', 'Jade pavilion', 'Light'], ['parchment', 'Parchment and quill', 'Light'], ['legal', 'Legal pad', 'Light'], ['eink', 'E-ink', 'Light'],
-  ['ink', 'Ink', 'Dark'], ['black', 'OLED black', 'Dark'], ['deepsea', 'Deep sea', 'Dark'], ['twilight', 'Twilight', 'Dark'], ['aurora', 'Aurora', 'Dark'], ['cosmos', 'Starfield', 'Dark'], ['shatter', 'Shatter', 'Dark'], ['grimoire', 'Arcane grimoire', 'Dark'], ['hoard', 'Dragon’s hoard', 'Dark'], ['campfire', 'Campfire', 'Dark'], ['eclipse', 'Eclipse', 'Dark'],
+  ['ink', 'Ink', 'Dark'], ['black', 'OLED black', 'Dark'], ['deepsea', 'Deep sea', 'Dark'], ['twilight', 'Twilight', 'Dark'], ['aurora', 'Aurora', 'Dark'], ['cosmos', 'Starfield', 'Dark'], ['koi', 'Koi pond', 'Dark'], ['lanterns', 'Sky lanterns', 'Dark'], ['glass', 'Stained glass', 'Dark'], ['shatter', 'Shatter', 'Dark'], ['grimoire', 'Arcane grimoire', 'Dark'], ['hoard', 'Dragon’s hoard', 'Dark'], ['campfire', 'Campfire', 'Dark'], ['eclipse', 'Eclipse', 'Dark'],
   ['candle', 'Candlelight', 'Late night'], ['darkroom', 'Darkroom', 'Late night'], ['driftwood', 'Driftwood', 'Late night'],
   ['comic', 'Comic book', 'For fun'], ['desktop95', 'Desktop ’95', 'For fun'], ['chalk', 'Chalkboard', 'For fun'], ['synth', 'Synthwave', 'For fun'], ['terminal', 'Terminal', 'For fun'], ['blueprint', 'Blueprint', 'For fun'], ['gameboy', 'Pocket LCD', 'For fun'],
   ['custom', 'My own', 'For fun']];
@@ -586,6 +586,7 @@ export function SettingsDialog({ tab: first }) {
             <Field label="Text"><input type="color" value={cu.ink} onInput={e => setCu('ink', e.target.value)} /></Field>
             <Field label="Accent"><input type="color" value={cu.acc} onInput={e => setCu('acc', e.target.value)} /></Field>
           </div>}
+          <Check label="Moving backgrounds" hint="Starfield, Koi pond, Sky lanterns, Stained glass and Campfire move gently behind the page. Turn off to hold them still, which also saves a little battery." checked={pr.themeMove !== false} onChange={v => setPref('themeMove', v)} />
           <Check label="Names under buttons" hint="Shows a small caption under the binder and inspector buttons. Turn off for a tidier look once you know them." checked={pr.labels !== false} onChange={v => setPref('labels', v)} />
           <Field label="Typeface for your text"><Seg label="Typeface" value={pr.font} onChange={v => setPref('font', v)} options={[{ v: 'serif', label: 'Literata' }, { v: 'sans', label: 'Hanken Grotesk' }, { v: 'mono', label: 'Typewriter' }]} /></Field>
           <div class="page-set">

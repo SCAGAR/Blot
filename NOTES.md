@@ -239,3 +239,10 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - On Android the tap that dismissed the native list of a `<select>` also reached the page and opened it again. `picker.js` stops the native list for every select (preventDefault on mousedown) and draws its own, which toggles on click. The `<select>` stays, holds the value and gets a normal `change` event, so nothing else had to change.
 - A tap on a label does not open the list, a tap beside a window closes only the list, and Back and Esc close the list first.
 - Ignore for misspelled words: `node.spellIgnore` holds the words (lower case, without 's) for one scene. The online checker leaves them out too.
+
+## 2026.12.30: painted themes
+
+- `scenery.jsx` draws a scene behind the whole app for Starfield, Koi pond, Sky lanterns and Stained glass. The still picture is drawn once per window size on a canvas (seeded, so it is always the same); only a few elements move, by CSS. `.main`, the bars and the side panels let it through; `--veil` is the dark strip under the text. On a narrow screen the side panels stay solid, since they lie over the page.
+- `prefs.themeMove === false` puts `still` on `<html>`, which stops these and Campfire. "Reduce motion" on the device does too.
+- Sakura and Neon rain were taken out on request earlier, so nothing like them was added.
+- To add one: a scene in `SCENES`, a colour block in `styles.css` (and its name in the `:is()` list), a `.t-` chip, and a row in `THEMES`.
