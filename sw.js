@@ -1,5 +1,5 @@
 // Keeps Blot working with no connection: the whole app is cached on first load.
-const CACHE = 'blot-dc4c6816e9';
+const CACHE = 'blot-502e281169';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 // (fetched past the browser's own cache, which may still hold the last version)
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));

@@ -11,7 +11,7 @@ import {
 import { makeEditor, makePlain } from './editor.js';
 import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, spellIgnore, spellUnignore, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
 import { suggest, addWords } from './spell.js';
-import { ReleaseDialog } from './release.jsx';
+import { ReleaseDialog, dueCount } from './release.jsx';
 import { Pomo, PomoSettings } from './pomo.jsx';
 import { Scenery } from './scenery.jsx';
 import { closePicker, pickerOpen } from './picker.js';
@@ -216,6 +216,7 @@ function Binder() {
   H.order = rows.filter(r => r.n).map(r => r.n.id);
   Object.assign(H, { menu, drag, rename, renaming, setRenaming, pick: (e, id) => pickRow(e, id, H.order) });
   const multi = picked();
+  const due = dueCount();
   return (
     <aside class="binder" aria-label="Binder">
       <header class="b-head">
@@ -227,7 +228,7 @@ function Binder() {
           <Btn icon="chart" title="Writing stats" cap="Stats" onClick={() => openDialog('stats')} />
           <Btn icon="outline" title="Outline" cap="Outline" onClick={() => openDialog('outline')} />
           <Btn icon="book" title="Story wiki" onClick={() => openDialog('wiki')} cap="Wiki" />
-          <Btn icon="calendar" title="Release tracker" cap="Release" onClick={() => openDialog('release')} />
+          <Btn icon="calendar" title="Release tracker" cap="Release" cls={due ? 'due' : ''} aria-label={due ? `Release tracker, ${due} chapter${due > 1 ? 's' : ''} due` : 'Release tracker'} onClick={() => openDialog('release')} />
           <Btn icon="export" title="Compile and export" cap="Compile" onClick={() => openDialog('compile')} />
           <Btn icon="sliders" title="Settings" onClick={() => openDialog('settings')} cap="Settings" />
         </nav>

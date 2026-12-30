@@ -95,15 +95,16 @@ export function TrashView() {
 // One measure per chart: words and minutes never share an axis.
 function BarChart({ title, days, value, unit, goal, color }) {
   const [hover, setHover] = useState(-1);
-  const W = 640, H = 150, L = 44, R = 8, T = 10, B = 22;
+  const phone = matchMedia('(max-width: 600px)').matches; // drawn narrower, so the labels stay readable
+  const W = phone ? 350 : 640, H = 150, L = phone ? 38 : 44, R = 8, T = 10, B = 22;
   const vals = days.map(d => Math.max(0, value(d)));
   const raw = Math.max(goal || 0, ...vals, 4);
   const mag = 10 ** Math.floor(Math.log10(raw));
   const max = [1, 2, 2.5, 5, 10].map(m => m * mag).find(m => m >= raw) || raw;
-  const slot = (W - L - R) / days.length, bw = Math.min(14, slot - 4);
+  const slot = (W - L - R) / days.length, bw = Math.min(14, slot - (phone ? 3 : 4));
   const y = v => T + (H - T - B) * (1 - v / max);
   const bar = (v, i) => {
-    const x = L + i * slot + (slot - bw) / 2, top = y(v), r = Math.min(3, (H - B - top) / 2);
+    const x = L + i * slot + (slot - bw) / 2, top = y(v), r = Math.min(3, bw / 2, (H - B - top) / 2);
     return `M${x} ${H - B}V${top + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${H - B}z`;
   };
   const h = hover >= 0 ? days[hover] : null;
@@ -118,7 +119,7 @@ function BarChart({ title, days, value, unit, goal, color }) {
           {goal > 0 && <g><line class="goal" x1={L} x2={W - R} y1={y(goal)} y2={y(goal)} /><text class="tick" x={W - R} y={y(goal) - 4} text-anchor="end">goal {fmtNum(goal)}</text></g>}
           {vals.map((v, i) => v > 0 && <path key={i} d={bar(v, i)} fill={color} opacity={hover < 0 || hover === i ? 1 : 0.45} />)}
           {days.map((d, i) => (i % 7 === days.length % 7 - 1 || i === days.length - 1) && (
-            <text key={d.k} class="tick" x={L + i * slot + slot / 2} y={H - 6} text-anchor="middle">{i === days.length - 1 ? 'Today' : fmtDate(d.k)}</text>
+            <text key={d.k} class="tick" x={phone && i === days.length - 1 ? W - 2 : L + i * slot + slot / 2} y={H - 6} text-anchor={phone && i === days.length - 1 ? 'end' : 'middle'}>{i === days.length - 1 ? 'Today' : fmtDate(d.k)}</text>
           ))}
           {days.map((d, i) => <rect key={d.k} x={L + i * slot} y={T} width={slot} height={H - T - B} fill="transparent" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} />)}
         </svg>
@@ -216,7 +217,7 @@ export function StatsDialog() {
       )}
       {!sessions.length && !live && <p class="muted">No sessions yet. Start typing in a scene and Blot begins counting.</p>}
       {sessions.length > 0 && (
-        <table class="tbl">
+        <table class="tbl sess">
           <thead><tr><th>When</th><th>Kind</th><th>Time</th><th>Result</th><th /></tr></thead>
           <tbody>{sessions.map(s => edit && edit.id === s.id ? (
             <tr key={s.id} class="editing"><td>{fmtTime(s.start)}</td><td>{s.type === 'write' ? 'Writing' : 'Editing'}</td>

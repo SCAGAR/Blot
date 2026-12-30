@@ -257,3 +257,9 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `release.jsx` is the release tracker, reordered around what to do next. The data (`rel`, `sched`, `goals`, `launch`) is unchanged. Changes made by its buttons carry an Undo.
 - Focus mode's corner (`.fm-corner`) holds the editing timer (`EditTimer` in app.jsx) and the pomodoro.
 - Esc leaves focus mode in one press even when the editor has used the key to drop a selection (`escFocus` in app.jsx).
+
+## 2026.12.30c: due dot, breaks rest the editing timer, Stats on a phone
+
+- `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
+- `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
+- `BarChart` draws a narrower picture on phones instead of shrinking the wide one.

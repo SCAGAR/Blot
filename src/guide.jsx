@@ -120,7 +120,7 @@ export const SECTIONS = [
     ['p', 'Margins, line spacing and page width apply only to focus mode, and only on this device.'],
     ['h', 'The pomodoro'],
     ['p', 'Tap the ring at the top right to start, and again to pause. The number is the minutes left; pause to see the seconds. While it is paused you can start it over or skip ahead.'],
-    ['p', 'When the time is up it chimes and the break starts by itself. After the break it waits until you tap. Every fourth break is three times as long. It keeps time if you leave focus mode, reload or close Blot.'],
+    ['p', 'When the time is up it chimes and the break starts by itself. After the break it waits until you tap. Every fourth break is three times as long. A break also pauses the editing timer, and starting the next round carries on with it. It keeps time if you leave focus mode, reload or close Blot.'],
   ]],
   ['check', 'Spelling, grammar and Prose lens', [
     ['p', 'All three are in the inspector’s **Check** tab.'],
@@ -242,6 +242,7 @@ export const SECTIONS = [
     ['h', 'The release tracker'],
     ['ul', [
       '**The strip** at the top has one block for each chapter: on Royal Road, only on Patreon so far, finished, or still being written. Under it is your backlog and how long it lasts.',
+      'A **red dot** on the Release button means a chapter’s day has come and it is not marked as posted.',
       '**Next on** Royal Road and Patreon show the chapter to post and its day. **Copy the text**, paste it into the site, then tap **Mark as posted**.',
       '**Goals**: tap **Edit** to choose what to count, such as a backlog to keep or a Patreon lead, and the status at which a chapter is finished.',
       '**Schedule**: tap **Edit** to set your launch day, posting days and how far ahead Patreon runs. **Fill in dates** then dates every chapter not posted yet. Ones already posted keep their dates.',

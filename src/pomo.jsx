@@ -1,10 +1,10 @@
 // A small pomodoro for focus mode: a ring at the top right that empties as the time goes. Tap it to start or pause.
 // What is kept is the time it ends, not a count, so a sleeping tablet, a reload or a closed app cannot put it out.
-// Settings are per device in prefs.pomo = { on, work, brk, chime }, the run in prefs.pomoRun = { phase, end, left, done, day }:
+// Settings are per device in prefs.pomo = { on, work, brk, chime }, the run in prefs.pomoRun = { phase, end, left, done, day, held }:
 // end is when a running phase ends (0 when paused), left what remains of a paused one, both in ms (left null: not begun,
 // so the whole length, whatever it is set to).
 import { useEffect, useState } from 'preact/hooks';
-import { S, setPref, emit, toast } from './store.js';
+import { S, setPref, emit, toast, togglePause } from './store.js';
 import { Icon, Check, Num, keepFocus } from './ui.jsx';
 import { dayKey } from './util.js';
 
@@ -12,7 +12,11 @@ const MIN = 60000;
 export const pomoSet = () => ({ on: false, work: 25, brk: 5, chime: true, ...S.prefs.pomo });
 const long = n => n > 0 && n % 4 === 0; // every fourth break is three times as long
 export const phaseMs = (phase, done) => { const p = pomoSet(); return (phase === 'work' ? p.work : long(done) ? p.brk * 3 : p.brk) * MIN; };
-const fresh = done => ({ phase: 'work', end: 0, left: null, done, day: dayKey() });
+const fresh = (done, held) => ({ phase: 'work', end: 0, left: null, done, day: dayKey(), held });
+// The editing timer rests with you. A break pauses it (held remembers that the break did), and the next round of work
+// carries on with it. One you paused or resumed yourself is left as you put it.
+const rest = r => { if (S.mode === 'edit' && S.session && !S.session.paused) { togglePause(); return true; } return !!r.held; };
+const wake = r => { if (r.held && S.mode === 'edit' && S.session?.paused) togglePause(); };
 export function pomoRun() {
   const r = S.prefs.pomoRun;
   if (!r) return fresh(0);
@@ -36,13 +40,16 @@ function chime(up) {
 export function pomoToggle() {
   const r = pomoRun(), now = Date.now();
   try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch { /* no sound on this device */ }
-  setPref('pomoRun', r.end ? { ...r, end: 0, left: pomoLeft(r, now) } : { ...r, end: now + pomoLeft(r, now), left: 0, day: dayKey() });
+  S.ui.pomoSay = '';
+  if (!r.end && r.phase === 'work') wake(r);
+  setPref('pomoRun', r.end ? { ...r, end: 0, left: pomoLeft(r, now) } : { ...r, end: now + pomoLeft(r, now), left: 0, day: dayKey(), held: r.phase === 'break' && r.held });
 }
-export const pomoReset = () => setPref('pomoRun', fresh(pomoRun().done));
+export const pomoReset = () => { const r = pomoRun(); setPref('pomoRun', fresh(r.done, r.held)); };
 export function pomoSkip() {
   const r = pomoRun();
-  if (r.phase === 'break') setPref('pomoRun', fresh(r.done));
-  else setPref('pomoRun', { phase: 'break', end: Date.now() + phaseMs('break', r.done || 1), left: 0, done: r.done, day: dayKey() });
+  S.ui.pomoSay = '';
+  if (r.phase === 'break') setPref('pomoRun', fresh(r.done, r.held));
+  else setPref('pomoRun', { phase: 'break', end: Date.now() + phaseMs('break', r.done || 1), left: 0, done: r.done, day: dayKey(), held: rest(r) });
 }
 // a phase that has run out: work goes straight on to the break; after the break it waits for you
 export function pomoCheck(now = Date.now()) {
@@ -52,9 +59,9 @@ export function pomoCheck(now = Date.now()) {
   let next, msg;
   if (r.phase === 'work') {
     const done = r.done + 1, end = r.end + phaseMs('break', done);
-    next = end > now ? { phase: 'break', end, left: 0, done, day: dayKey() } : fresh(done);
+    next = end > now ? { phase: 'break', end, left: 0, done, day: dayKey(), held: rest(r) } : fresh(done);
     msg = long(done) ? 'Four done. Take a longer break.' : 'Time for a break.';
-  } else { next = fresh(r.done); msg = 'Break over. Ready when you are.'; }
+  } else { next = fresh(r.done, r.held); msg = 'Break over. Ready when you are.'; }
   setPref('pomoRun', next);
   if (seen) { chime(next.phase === 'work'); if (S.ui.focus) { S.ui.pomoSay = msg; emit(); setTimeout(() => { if (S.ui.pomoSay === msg) { S.ui.pomoSay = ''; emit(); } }, 9000); } else toast(msg); }
   return true;

@@ -22,6 +22,8 @@ check('and can be editing time', /2 h 30 min\s+editing in the last 7 days/.test(
 const e = page.locator('label:has-text("Minutes of editing per day") input'); await e.fill('120'); await e.dispatchEvent('change'); await wait(100);
 check('the editing goal can be set', await ev(() => __blot.S.p.settings.dailyEdit) === 120 && (await page.locator('.fig-day').innerText()).includes('of 2 h'));
 await e.fill('0'); await e.dispatchEvent('change'); await wait(100);
+const look = await ev(() => { const t = document.querySelector('.chart .tick').getBoundingClientRect(), b = document.querySelector('.d-body'), c = [...document.querySelectorAll('.tbl.sess tr td:nth-child(3)')]; return { h: t.height, tall: c.some(x => x.offsetHeight > 30), wide: b.scrollWidth > b.clientWidth + 1 }; });
+check('on a phone the chart labels are readable and session times stay on one line', look.h >= 11 && !look.tall && !look.wide, JSON.stringify(look));
 check('0 leaves it out', await ev(() => __blot.store.dayGoal().fill) === 0);
 await ev(() => { __blot.store.closeDialog(); __blot.store.setText(__blot.S.sel, 'She waited by the lake.', 'import'); __blot.S.ui.focus = true; __blot.store.emit(); }); await wait(300);
 

@@ -19,6 +19,7 @@ const one = async phone => {
   await page.locator('.toast button:has-text("Undo")').first().click(); await wait(150);
   check(w + 'and Undo takes them back', !(await rel(0)).rr);
   await ev(() => { __blot.S.ui.toasts = []; __blot.store.touch(); }); await page.click('.dialog button:has-text("Fill in dates")'); await wait(150);
+  check(w + 'nothing is due yet, so no dot', await page.locator('.b-tools .due').count() === 0);
   check(w + 'the card says what is next and when', /Part 1\b/.test(await page.locator('.rl-next.rr').innerText()) && /tomorrow/.test(await page.locator('.rl-next.rr').innerText()));
   await page.click('.rl-next.rr button:has-text("Mark as posted")'); await wait(200);
   let r = await rel(0);
@@ -32,6 +33,7 @@ const one = async phone => {
   check(w + 'the strip and the key agree', await page.locator('.rl-strip i.rr').count() === 3 && await page.locator('.rl-strip i').count() === 14 && /3\s+on Royal Road/.test(await page.locator('.rl-key').innerText()), await page.locator('.rl-key').innerText());
   await ev(() => { __blot.S.p.settings.sched.ahead = 2; __blot.S.p.nodes[__c[3]].rel.rr = __day(-2); __blot.S.ui.toasts = []; __blot.store.touch(); }); await wait(150);
   check(w + 'a late chapter says so, and Patreon has its own card once it runs ahead', /2 days late/.test(await page.locator('.rl-next.rr').innerText()) && await page.locator('.rl-next.pat').count() === 1);
+  check(w + 'and the Release button has a dot', await page.locator('.b-tools .due').count() === 1);
   await page.click('.rl-next.pat button:has-text("Mark as posted")'); await wait(150);
   check(w + 'Patreon is marked on its own', (await rel(3)).patDone && !(await rel(3)).rrDone && /1 ahead/.test(await page.locator('.rl-sum').innerText()));
   await page.click('.rl-fold'); await wait(100);

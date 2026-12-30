@@ -37,6 +37,12 @@ export function planDates(list, sc, today) {
   });
   return { rr, pat, from: from || today };
 }
+// chapters whose day has come and that are not ticked as posted: the dot on the Release button
+export function dueCount() {
+  const p = S.p, today = dayKey(), rels = chaptersIn().map(id => N(id).rel || {});
+  const pat = p.settings.sched?.ahead > 0 || rels.some(r => r.patDone);
+  return rels.filter(r => !r.rrDone && ((r.rr && r.rr <= today) || (pat && !r.patDone && r.pat && r.pat <= today))).length;
+}
 // how a date sits against today: words, and whether it needs you
 function when(k) {
   if (!k) return { text: 'No date yet', cls: 'none' };

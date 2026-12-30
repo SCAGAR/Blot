@@ -39,8 +39,19 @@ await ev(() => { const p = __blot.S.prefs; __blot.store.setPref('pomoRun', { pha
 check('the fourth break is three times as long', await text() === '15', await text());
 await ev(() => { const p = __blot.S.prefs; __blot.store.setPref('pomoRun', { phase: 'work', end: Date.now() - 3600000, left: 0, done: 1, day: p.pomoRun.day }); }); await wait(1300);
 check('long past its end (the tablet slept), it is simply ready again', (await run()).phase === 'work' && !(await run()).end && await text() === '30:00');
+// breaks rest the editing timer
+const paused = () => ev(() => __blot.S.session?.paused);
+await ev(() => { __blot.store.setMode('edit'); }); await page.tap('.pomo:not(.edit) .pomo-main'); await ends(700); await wait(1900);
+check('a break pauses the editing timer', (await run()).phase === 'break' && await paused() === true);
+await ends(700); await wait(1900);
+check('it stays paused while the next round waits', await paused() === true && !(await run()).end);
+await page.tap('.pomo:not(.edit) .pomo-main'); await wait(100);
+check('and carries on when you start it', await paused() === false);
+await page.tap('.pomo.edit button'); await ends(700); await wait(1900); await page.tap('.pomo-x[title="Skip the break"]'); await page.tap('.pomo:not(.edit) .pomo-main'); await wait(100);
+check('one you paused yourself is left paused', await paused() === true);
+await ev(() => { __blot.store.setMode('write'); });
 await page.tap('.focus-blot'); await page.tap('.focus-bar button:has-text("Pomodoro")'); await wait(150);
-check('and it can be turned off', await page.locator('.pomo').count() === 0);
+check('and it can be turned off', await page.locator('.pomo:not(.edit)').count() === 0);
 check('no page errors', !errs.length, errs.join(' | '));
 console.log(failCount() ? 'FAILED' : 'ALL PASSED');
 await browser.close();
