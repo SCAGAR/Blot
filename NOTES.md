@@ -246,3 +246,10 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `prefs.themeMove === false` puts `still` on `<html>`, which stops these and Campfire. "Reduce motion" on the device does too.
 - Sakura and Neon rain were taken out on request earlier, so nothing like them was added.
 - To add one: a scene in `SCENES`, a colour block in `styles.css` (and its name in the `:is()` list), a `.t-` chip, and a row in `THEMES`.
+
+## 2026.12.30b: more live themes, and a pomodoro
+
+- `paint.jsx` holds the shared tools (noise, glows, `Paint` canvas, kept picture tiles, `Rain`, `Snow`); `scenes.jsx` holds the seven new scenes and hands them to `scenery.jsx` as `MORE`. Everything that moves uses transform or opacity (the koi use offset-path), so the browser can do it off the main thread.
+- The storm's lightning is one soft swell and fade many seconds apart. Keep it that way: fast flashing can harm people with photosensitive epilepsy.
+- Theme groups: moving themes, Campfire included, are `Live themes`.
+- `pomo.jsx` keeps the time a phase ends (`prefs.pomoRun.end`), not a count, so sleep, reloads and closing the app do not upset it. It is per device. The number shows whole minutes while running so nothing flickers while you write, which also suits e-ink.

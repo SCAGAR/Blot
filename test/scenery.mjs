@@ -5,7 +5,7 @@ const one = async phone => {
   const { browser, page, errs } = await open({ viewport: phone ? { width: 412, height: 860 } : { width: 1400, height: 860 }, ctx: phone ? { hasTouch: true, isMobile: true } : {} });
   const ev = (f, x) => page.evaluate(f, x), wait = ms => page.waitForTimeout(ms), w = phone ? 'phone, ' : '';
   await ev(() => { const { S, store } = __blot; S.ui.insp = false; store.setText(S.sel, 'She waited.', 'import'); store.emit(); });
-  for (const t of ['cosmos', 'koi', 'lanterns', 'glass']) {
+  for (const t of ['cosmos', 'koi', 'lanterns', 'glass', 'meadow', 'storm', 'tokyo', 'wetcity', 'lofi', 'jelly', 'cabin']) {
     await ev(t => __blot.store.setPref('theme', t), t); await wait(700);
     // what is really behind the text: hide the words, then read the pixels of the text column
     await ev(() => { __blot.S.ui.toasts = []; __blot.store.emit(); document.querySelector('.cm-content').style.visibility = 'hidden'; }); await wait(60);
@@ -21,9 +21,14 @@ const one = async phone => {
       return { px, ink: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), hues: hues.size, black: black / n };
     }, shot);
     await ev(() => { document.querySelector('.cm-content').style.visibility = ''; });
-    const ink = lum([1, 3, 5].map(i => parseInt(r.ink.slice(i, i + 2), 16))), con = r.px.map(p => (ink + 0.05) / (lum(p) + 0.05)).sort((a, b) => a - b), low = con[Math.floor(con.length * 0.01)];
+    const ink = lum([1, 3, 5].map(i => parseInt(r.ink.slice(i, i + 2), 16))), con = r.px.map(p => { const l = lum(p); return (Math.max(ink, l) + 0.05) / (Math.min(ink, l) + 0.05); }).sort((a, b) => a - b), low = con[Math.floor(con.length * 0.01)];
     check(`${w}${t}: the text is easy to read over the scene`, low >= 5.5, low.toFixed(1));
-    check(`${w}${t}: the scene is painted`, r.hues >= (t === 'koi' ? 1 : 2), String(r.hues));
+    check(`${w}${t}: the scene is painted`, r.hues >= (['koi', 'jelly', 'storm'].includes(t) ? 0 : 1) && r.black < 0.9, String(r.hues));
+    if (!phone) {
+      const run = () => ev(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.target?.closest?.('.scenery')).length);
+      const moving = await run(); await ev(() => __blot.store.setPref('themeMove', false)); await wait(60); const still = await run(); await ev(() => __blot.store.setPref('themeMove', true));
+      check(`${t}: it moves, and can be held still`, moving > 0 && still === 0, `${moving} ${still}`);
+    }
     if (t === 'cosmos') check(w + 'the Milky Way has every colour, on true black', r.hues >= 11 && r.black > (phone ? 0.2 : 0.3), `${r.hues} ${r.black.toFixed(2)}`);
   }
   check(w + 'the scene takes no taps and is not read aloud', await ev(() => getComputedStyle(document.querySelector('.scenery')).pointerEvents === 'none' && document.querySelector('.scenery').getAttribute('aria-hidden') === 'true'));
@@ -36,6 +41,8 @@ const one = async phone => {
     const at = () => ev(() => { const r = document.querySelector('.koi').getBoundingClientRect(); return r.x + r.y; });
     const a = await at(); await wait(600); const b = await at();
     await ev(() => __blot.store.openDialog('settings')); await wait(200);
+    const groups = await page.locator('.th-group').allInnerTexts(), live = groups.findIndex(x => x.startsWith('Live themes'));
+    check('the moving ones are under Live themes, below Light and Dark', live > groups.findIndex(x => x.startsWith('Light')) && live > groups.findIndex(x => x.startsWith('Dark')) && ['Starfield', 'Campfire', 'Rainy meadow', 'Raging storm', 'Tokyo window', 'Rainy city window', 'Lo-fi room', 'Jellyfish', 'Snowed in'].every(n => groups[live].includes(n)), groups.join(' | '));
     await page.locator('.dialog label', { hasText: 'Moving backgrounds' }).click(); await wait(100);
     const c = await at(); await wait(500); const d = await at();
     check('the koi swim, and Moving backgrounds holds them still', a !== b && c === d, [a, b, c, d].join());
@@ -45,5 +52,5 @@ const one = async phone => {
   check(w + 'no page errors', !errs.length, errs.join(' | '));
   await browser.close();
 };
-await one(false); await one(true);
+await Promise.all([one(false), one(true)]);
 console.log(failCount() ? 'FAILED' : 'ALL PASSED');

@@ -11,6 +11,7 @@ import {
 import { makeEditor, makePlain } from './editor.js';
 import { ed, gotoDoc, openNote, newNote, closeNote, saveNote, linkNote, colourNote, deleteNote, noteMark, notesLinkingTo, clearMark, lensInfo, runLens, lensSoon, toggleLens, addToDictionary, spellIgnore, spellUnignore, keepGrammar, markExtra, splitScene, lensIgnore, lensUnignore, LENS_NAMES, noteTyping } from './edref.js';
 import { suggest, addWords } from './spell.js';
+import { Pomo, PomoSettings } from './pomo.jsx';
 import { Scenery } from './scenery.jsx';
 import { closePicker, pickerOpen } from './picker.js';
 import { Icon, Blot, Btn, Seg, Dialog, ModalHost, Toasts, MenuHost, openMenu, beginDrag, isDragging, touchLike, pointerKind, keepFocus, useStore, Field, Check, LiveInput, Num } from './ui.jsx';
@@ -1452,6 +1453,8 @@ function FocusBar() {
       <Seg label="Typeface" value={p.font} onChange={v => { setPref('font', v); remeasure(); }} options={[{ v: 'serif', label: 'Serif' }, { v: 'sans', label: 'Sans' }, { v: 'mono', label: 'Mono' }]} />
       <button class="btn" title="Switch between your favourite themes" {...keepFocus} onClick={e => themeMenu(e)}><Icon n="sun" /><span>Theme</span></button>
       <span class="fb-break" />
+      <PomoSettings />
+      <span class="fb-break" />
       <Num slider label="Margins" unit="px" value={side} min={0} max={240} step={4} title="Space at the left and right of the text, in focus mode on this device" onChange={v => { setPref('fmSide', v); remeasure(); }} />
       <Num slider label="Line spacing" value={+lh} min={1} max={3} step={0.05} digits={2} title="Space between lines, in focus mode on this device" onChange={v => { setPref('fmLh', v); remeasure(); }} />
       <Num slider label="Page width" unit="px" value={fmW} min={320} max={2000} step={20} title="How wide the text can get on a big screen, in focus mode on this device" onChange={v => { S.prefs.fmFill = false; setPref('fmWidth', v); remeasure(); }} />
@@ -1712,6 +1715,7 @@ export function App() {
         <Guard name="status"><StatusBar /></Guard>
         {S.ui.focus && isDoc && S.prefs.typewriter && <div class="focus-blur" aria-hidden="true" />}
         {S.ui.focus && <FocusBar />}
+        <Pomo />
         {S.ui.focus && <button class="unfocus" onClick={() => { S.ui.focus = false; emit(); }} title="Leave focus mode (Esc)"><Icon n="x" /></button>}
       </main>
       <Guard name="inspector" key={'i' + S.sel}><Inspector /></Guard>

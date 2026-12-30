@@ -1,37 +1,9 @@
 // The painted themes: a scene behind the whole app. The still part is drawn once per window size on a canvas; the few
 // things that move are ordinary elements moved by CSS (Settings, Look can hold them still). Nothing here takes taps.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { S } from './store.js';
-
-const rnd = seed => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-// smooth noise, 0 to 1
-function noiseOf(seed) {
-  const r = rnd(seed), P = new Float32Array(4096).map(() => r());
-  const at = (x, y) => P[(Math.imul(x, 374761) + Math.imul(y, 668265)) & 4095];
-  const n = (x, y) => {
-    const xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
-    return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v;
-  };
-  return (x, y, oct = 5) => { let s = 0, a = 0.5, t = 0; for (let i = 0; i < oct; i++) { s += a * n(x, y); t += a; a *= 0.5; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; } return s / t; };
-}
-const mix = (a, b, t) => a + (b - a) * t;
-const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-// a soft picture worked out point by point on a small grid, then stretched to the window
-function field(g, w, h, cols, fn) {
-  const c = document.createElement('canvas');
-  c.width = cols; c.height = Math.max(8, Math.round(cols * h / w));
-  const x = c.getContext('2d'), im = x.createImageData(c.width, c.height), d = im.data, o = [0, 0, 0];
-  for (let j = 0, k = 0; j < c.height; j++) for (let i = 0; i < c.width; i++, k += 4) { fn(i / c.width, j / c.height, o); d[k] = o[0]; d[k + 1] = o[1]; d[k + 2] = o[2]; d[k + 3] = 255; }
-  x.putImageData(im, 0, 0);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  g.drawImage(c, 0, 0, w, h);
-}
-function glow(g, x, y, r, col, a) {
-  const [R, G, B] = rgb(col), q = g.createRadialGradient(x, y, 0, x, y, r);
-  q.addColorStop(0, `rgba(${R},${G},${B},${a})`); q.addColorStop(0.35, `rgba(${R},${G},${B},${a * 0.32})`); q.addColorStop(1, `rgba(${R},${G},${B},0)`);
-  g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
-}
+import { rnd, noiseOf, mix, step, rgb, field, glow, Paint } from './paint.jsx';
+import { MORE } from './scenes.jsx';
 
 // ---------- the Milky Way ----------
 const STARS = ['#ffffff', '#ffffff', '#dfe8ff', '#6fa8ff', '#3f7bff', '#59e0ff', '#4dffb0', '#7dff6a', '#ffe066', '#ffb03f', '#ff6a4d', '#ff3f5e', '#ff6fc8', '#c07bff', '#8a5cff'];
@@ -208,23 +180,13 @@ function glass(g, w, h, dpr) {
 }
 
 // ---------- putting it on the screen ----------
-function Paint({ draw, w, h, cls = '', raw }) {
-  const ref = useRef();
-  useEffect(() => {
-    const c = ref.current, dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt((raw ? 1.6e6 : 3e6) / (w * h)));
-    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-    const g = c.getContext('2d');
-    if (!raw) g.scale(dpr, dpr);
-    try { draw(g, w, h, dpr); } catch (e) { console.error(e); } // a theme must never stop the app
-  }, [draw, w, h]);
-  return <canvas ref={ref} class={cls} />;
-}
 const tw1 = twinkles(101), tw2 = twinkles(202);
 const SCENES = {
   cosmos: p => <><Paint draw={milkyWay} {...p} /><Paint draw={tw1} cls="tw" {...p} /><Paint draw={tw2} cls="tw b" {...p} /><i class="shoot" /><i class="shoot b" /></>,
   koi: p => <><Paint draw={pond} {...p} /><Pond {...p} /></>,
   lanterns: p => <><Paint draw={lanternSky} {...p} /><Lanterns {...p} /></>,
   glass: p => <><Paint draw={glass} raw {...p} /><i class="sunbeam" /></>,
+  ...MORE,
 };
 export function Scenery() {
   const th = S.prefs.theme, on = !!SCENES[th];

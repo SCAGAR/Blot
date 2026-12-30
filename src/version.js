@@ -1,6 +1,9 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.30';
+export const VERSION = '2026.12.30b';
 export const NEWS = [
+  'Seven new themes that move: Rainy meadow (long grass and poppies blowing in the rain), Raging storm (a ship, a lighthouse, lightning), Tokyo window, Rainy city window, Lo-fi room (with a cat and a record player), Jellyfish, and Snowed in.',
+  'Every theme that moves is now under “Live themes” in Settings, Look, below Light and Dark.',
+  'Focus mode has a small pomodoro. Turn it on from the blot at the top left, then tap the ring at the top right to start or pause. It goes on to the break by itself, then waits for you.',
   'Starfield is now a Milky Way: a bright band of blue, green, red, pink and purple across a true black sky, thousands of coloured stars, some that twinkle, and now and then a shooting star.',
   'Three new themes. Koi pond: koi swim slowly under lily pads. Sky lanterns: paper lanterns rise over a mountain lake at dusk. Stained glass: a jewel-coloured church window with light moving across it. Find them in Settings, Look.',
   'Those four, and Campfire, move gently behind the page. “Moving backgrounds” in Settings, Look holds them still.',
