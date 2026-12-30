@@ -343,6 +343,23 @@ const softKeys = [
   },
 ];
 
+// ---------- a word the on-screen keyboard had not finished when another scene was opened ----------
+// While a keyboard is mid-word, CodeMirror looks for that word at the cursor place it last saw in the page. After
+// another scene is opened, or once the cursor has left the editor, that place may not exist any more, and the next
+// change of any kind (scrolling, underlines, pen marks) failed with "reading 'nodeType'". So the place is read
+// again first, and if it is still not in this text, the word counts as finished. The word itself is already saved.
+const goneFrom = (view, r) => {
+  const n = r?.focusNode;
+  return !n || !view.contentDOM.contains(n) || r.focusOffset > (n.nodeType === 3 ? n.nodeValue.length : n.childNodes.length);
+};
+function checkComposing(view, swapped = false) {
+  const inp = view.inputState, obs = view.observer;
+  if (!inp || !(inp.composing >= 0) || !obs) return;
+  if (!swapped && !goneFrom(view, obs.selectionRange)) return;
+  try { obs.readSelectionRange?.(); } catch { /* the check below decides */ }
+  if (swapped || goneFrom(view, obs.selectionRange)) inp.composing = -1; // (a word still being typed sets this again with its next letter)
+}
+
 // ---------- typewriter mode: keep the line being written a little above the middle of what is visible ----------
 // Scrolls the editor directly (no transactions, so the on-screen keyboard is never interrupted mid-word),
 // and measures against the part of the screen the keyboard leaves visible.
@@ -541,7 +558,7 @@ export function makeEditor(parent, cb, prefs) {
   ];
   let hoverT = null, lastPtr = '', notePos = null; // notePos: the open note, followed while the text around it changes
   const mk = text => EditorState.create({ doc: text, extensions });
-  const view = new EditorView({ state: mk(''), parent });
+  const view = new EditorView({ state: mk(''), parent, dispatchTransactions: (trs, v) => { checkComposing(v); v.update(trs); } });
   const cache = new Map();
   let cur = null;
 
@@ -553,6 +570,7 @@ export function makeEditor(parent, cb, prefs) {
       notePos = null;
       const st = cache.get(id);
       view.setState(st && st.doc.toString() === text ? st : mk(text));
+      checkComposing(view, true);
       view.scrollDOM.scrollTop = 0;
       const head = view.state.selection.main.head;
       if (head > 0) view.dispatch({ effects: EditorView.scrollIntoView(head, { y: 'center' }) });

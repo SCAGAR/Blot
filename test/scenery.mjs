@@ -5,6 +5,7 @@ const one = async phone => {
   const { browser, page, errs } = await open({ viewport: phone ? { width: 412, height: 860 } : { width: 1400, height: 860 }, ctx: phone ? { hasTouch: true, isMobile: true } : {} });
   const ev = (f, x) => page.evaluate(f, x), wait = ms => page.waitForTimeout(ms), w = phone ? 'phone, ' : '';
   await ev(() => { const { S, store } = __blot; S.ui.insp = false; store.setText(S.sel, 'She waited.', 'import'); store.emit(); });
+  await page.addStyleTag({ content: '.toasts { display: none !important; }' }); // the welcome message, about 4 s in, would be measured as the scene
   for (const t of ['cosmos', 'koi', 'lanterns', 'glass', 'meadow', 'storm', 'tokyo', 'wetcity', 'lofi', 'jelly', 'cabin']) {
     await ev(t => __blot.store.setPref('theme', t), t); await wait(700);
     // what is really behind the text: hide the words, then read the pixels of the text column

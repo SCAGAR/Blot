@@ -424,6 +424,12 @@ function editorMenu(e, api, docId, main, fromButton) {
 }
 
 // ---------- editor ----------
+// before the editor is made again after a failure: come back to the same place in the scene
+function keepPlace() {
+  if (!ed.id || !ed.api || ed.pending) return;
+  const { from, to } = ed.api.sel();
+  ed.pending = { id: ed.id, from, to, focus: false };
+}
 function EditorPane({ id, hidden }) {
   const host = useRef();
   const plain = S.prefs.plain;
@@ -456,7 +462,7 @@ function EditorPane({ id, hidden }) {
     if (!id || !ed.api) return;
     if (ed.id !== id) { ed.id = id; ed.api.open(id, S.texts[id] ?? ''); runLens(); }
     const pg = ed.pending;
-    if (pg && pg.id === id) { ed.pending = null; setTimeout(() => ed.api?.goto(pg.from, pg.to), 40); }
+    if (pg && pg.id === id) { ed.pending = null; setTimeout(() => ed.api?.goto(pg.from, pg.to, pg.focus !== false), 40); }
   });
   // ('text' too: the same scene can be open in the manuscript view or the right-hand side and be typed in there)
   useEffect(() => {
@@ -914,8 +920,15 @@ class Guard extends Component {
   componentDidCatch(err) {
     console.error(err);
     lastErr = errorText(err, this.props.name);
-    this.setState({ err });
+    // the editor starts again by itself; only a second failure soon after leaves the message on screen
+    const again = this.props.restart && Date.now() - (this.last || 0) > 10000;
+    this.last = Date.now();
+    if (again) { try { this.props.restart(); } catch { /* it opens at the top instead */ } }
+    this.setState({ err }, again ? () => setTimeout(() => this.setState({ err: null })) : undefined);
+    if (again) toast('The editor stopped for a moment and started again. Your writing is saved.', { ms: 9000, action: { label: 'Copy details', fn: () => navigator.clipboard?.writeText(lastErr) } });
   }
+  // picking something else gives the part a fresh start
+  componentDidUpdate(prev) { if (this.state.err && prev.on !== this.props.on) this.setState({ err: null }); }
   render() {
     const { err } = this.state;
     if (!err) return this.props.children;
@@ -1739,7 +1752,7 @@ export function App() {
             {n?.type === 'grid' && <GridView id={S.sel} key={S.sel} />}
             {isDoc && view === 'markup' && <MarkupView id={S.sel} key={S.sel} />}
           </Guard>
-          <Guard name="editor"><EditorPane id={isDoc ? S.sel : null} hidden={!isDoc || view === 'markup'} /></Guard>
+          <Guard name="editor" on={S.sel} restart={keepPlace}><EditorPane id={isDoc ? S.sel : null} hidden={!isDoc || view === 'markup'} /></Guard>
           {S.view === 'side' && n && S.sel !== 'trash' && rootOf(S.sel) !== 'trash' && <SplitDrag />}
           {S.view === 'side' && n && S.sel !== 'trash' && rootOf(S.sel) !== 'trash' && <Guard name="side"><SidePane mainId={isDoc ? S.sel : null} /></Guard>}
         </section>

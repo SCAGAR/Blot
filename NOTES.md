@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/midword.mjs   # a scene opened while the on-screen keyboard is mid-word; the editor starts again by itself after a failure
 node test/tw.mjs        # typewriter mode keeps the caret centred
 node test/reload.mjs    # 30 reloads in a row (caught a startup race once)
 node test/u.mjs … zz.mjs  # 2026.11.19 features: colours and hotkeys, outline versions, cast, split view, Quick Share, guide, themes
@@ -263,6 +264,14 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2026.12.30e: the editor pane crash when a scene opens mid-word
+
+- Seen in a recording: "This part of Blot hit a problem. Cannot read properties of undefined (reading 'nodeType')", and it stayed when other scenes were picked.
+- Cause: `view.setState` keeps CodeMirror's `inputState.composing` and the last cursor place it read (`observer.selectionRange`). With the keyboard mid-word, the next dispatch (scroll into view, `setInk`, `setLens`) looks for the word there (`findCompositionNode`), and the place no longer exists in the new scene, or is outside the editor. It only happens without EditContext, which includes a big Android tablet, because Chrome there asks for desktop pages.
+- Fix: `checkComposing` in `editor.js`, run before every transaction and after `setState`. It uses CodeMirror internals, so look at it again when upgrading `@codemirror/view` (6.44.5 still has the same code).
+- `Guard` has two new props: `restart` (called on a failure; the part then starts again by itself, unless it failed less than 10 s before) and `on` (a change clears the message). Only the editor uses them. `keepPlace` brings it back to the same place without opening the keyboard.
+- `test/midword.mjs` covers both. A test that uses a touch tablet should also try the desktop user agent.
 
 ## 2026.12.30d: the pomodoro shows by default
 
