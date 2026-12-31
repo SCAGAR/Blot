@@ -518,7 +518,7 @@ export function PlanView() {
       <div class="ol-bar" role="toolbar" aria-label="Story page tools">
         <button class="btn primary" {...keepFocus} onClick={() => startLink(null, document.activeElement?.classList.contains('pl-text') ? document.activeElement : null)} title="Move the line you are in (or the picked lines) to a chapter, or tie the words you selected to someone (Ctrl+L)"><Icon n="link" /><span>Send to…</span></button>
         <button class="btn" onClick={e => openMenu(e, [{ head: 'Work on the plan with Claude' }, { label: 'Copy the whole plan', icon: 'export', fn: copyAll }, { label: 'Paste it back…', icon: 'import', fn: pasteBack }])} title="Copy the plan into a chat with Claude, and paste the edited one back"><Icon n="sync" /><span>Claude</span></button>
-        <FoldMenu />
+        <FoldMenu hasLines={r => storyGroups().groups.get(r.id)?.length > 0} />
         {picked.size > 0 && <><span class="muted small">{picked.size} picked</span><button class="btn link" onClick={() => setPicked(new Set())}>Clear</button></>}
         <span class="spacer" />
         <span class="muted small">{all} line{all === 1 ? '' : 's'}{all ? `, ${loose} not placed yet` : ''}</span>

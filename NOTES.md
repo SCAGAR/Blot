@@ -267,6 +267,10 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
 
+## 2026.12.31d: one-tap Unfold
+
+- `FoldMenu` shows Unfold while something is folded; its message can put the folds back. `hasLines` tells it about marks folded over lines alone, which only the Story page shows.
+
 ## 2026.12.31c: folding the plan
 
 - `row.collapsed` now folds on the Story page as well as in the outline (`src/fold.jsx`: the arrow, the Fold menu, the words under a folded heading). It is saved with the project and left out of undo.

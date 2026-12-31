@@ -14,7 +14,7 @@ await page.addStyleTag({ content: '.toasts { display: none !important; }' }); aw
 const marks = () => ev(() => [...document.querySelectorAll('.st-sec')].map(x => x.dataset.mark).join(' '));
 const vis = () => ev(() => [...document.querySelectorAll('.orow')].map(x => x.dataset.orid).join(' '));
 const rows = () => ev(() => __blot.S.p.rows.map(r => r.id).join(' '));
-const fold = async what => { await page.click('.ol-bar button:has-text("Fold")'); await wait(120); await page.click(`.menu >> text="${what}"`); await wait(); };
+const fold = async what => { await page.click('.ol-bar button:has(span:text-is("Fold"))'); await wait(120); await page.click(`.menu >> text="${what}"`); await wait(); };
 const view = async v => { await ev(v => { __blot.S.ui.olview = v; __blot.store.emit(); }, v); await wait(); };
 const ALL = await rows(), LINES = await ev(() => JSON.stringify(__blot.S.p.plan.lines));
 
@@ -37,6 +37,17 @@ await page.click('.fold[aria-label="Expand Storm"]'); await wait(); check('openi
 await fold('Arcs and sub-arcs'); check('Fold, Arcs and sub-arcs', await vis() === 'storm landfall captain harbour home romance coda', await vis());
 await fold('Down to chapters'); check('Fold, Down to chapters', await vis() === 'storm landfall captain clue harbour home romance letters coda', await vis());
 await fold('Everything'); check('Fold, Everything', await vis() === ALL, await vis());
+
+// Unfold, in one tap
+const unf = page.locator('.ol-bar button:has(span:text-is("Unfold"))');
+check('nothing folded, no Unfold button', await unf.count() === 0);
+await fold('Arcs only'); await page.click('.fold[aria-label="Expand Storm"]'); await wait();
+await unf.click(); await wait(); check('Unfold opens everything in one tap, and goes away', await vis() === ALL && await unf.count() === 0, await vis());
+await ev(() => [...document.querySelectorAll('.toast button')].find(b => b.textContent === 'Fold again').click()); await wait();
+check('Fold again puts the folds back as they were', await vis() === 'storm landfall captain harbour coda', await vis());
+await unf.click(); await view('plan'); await page.click('.fold[aria-label="Collapse Letters scene"]'); await wait();
+check('it is there on the Story page for a scene folded over its lines', await unf.count() === 1);
+await unf.click(); await wait(); check('and opens it', await marks() === ALL && await page.locator('.pl-line').count() === 12); await view('outline');
 
 // moving a folded arc
 await fold('Arcs only'); await page.click('[data-orid=harbour] .otext'); await page.keyboard.press('Alt+ArrowUp'); await wait();

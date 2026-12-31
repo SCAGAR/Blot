@@ -1,6 +1,6 @@
 // Folding the plan: any arc, sub-arc, chapter or scene can be folded to its heading, on the Story page and in the
 // outline alike (row.collapsed). An arc hides its sub-arcs too. Folding is only a way of looking: undo leaves it alone.
-import { S, emit, touch } from './store.js';
+import { S, emit, toast, touch } from './store.js';
 import { Icon, openMenu, keepFocus } from './ui.jsx';
 import { foldEnd, rankOf } from './story.js';
 
@@ -22,7 +22,14 @@ export function FoldBtn({ r, name }) {
   const flip = () => { set(r, !r.collapsed); touch('light'); emit(); };
   return <button class="fold" aria-expanded={!r.collapsed} aria-label={`${r.collapsed ? 'Expand' : 'Collapse'} ${name}`} title={r.collapsed ? 'Unfold' : 'Fold'} {...keepFocus} onClick={flip}><Icon n={r.collapsed ? 'right' : 'down'} s={16} /></button>;
 }
-export function FoldMenu() {
+// open everything in one tap; the folds can be put back
+function unfoldAll() {
+  const was = S.p.rows.filter(r => r.collapsed).map(r => r.id), pid = S.p.id;
+  foldTo(null);
+  toast('Everything is unfolded.', { action: { label: 'Fold again', fn: () => { if (S.p?.id !== pid) return; for (const r of S.p.rows) if (was.includes(r.id)) set(r, true); touch('light'); emit(); } } });
+}
+// hasLines: on the Story page a mark can also be folded over its lines alone
+export function FoldMenu({ hasLines }) {
   const rs = S.p.rows || [], has = k => rs.some(r => rankOf(r) === k);
   if (!rs.length) return null;
   const menu = e => openMenu(e, [
@@ -32,5 +39,9 @@ export function FoldMenu() {
     ...(has(2) ? [{ label: 'Down to chapters', icon: 'book', fn: () => foldTo(2) }] : []),
     { label: 'Everything', icon: 'down', fn: () => foldTo(null) },
   ]);
-  return <button class="btn" {...keepFocus} title="Fold the whole plan to its arcs or chapters, or open it all" onClick={menu}><Icon n="list" /><span>Fold</span></button>;
+  const folded = rs.some((r, i) => r.collapsed && (foldEnd(i) > i + 1 || hasLines?.(r)));
+  return <>
+    <button class="btn" {...keepFocus} title="Fold the whole plan to its arcs or chapters, or open it all" onClick={menu}><Icon n="list" /><span>Fold</span></button>
+    {folded && <button class="btn" {...keepFocus} title="Open everything that is folded" onClick={unfoldAll}><Icon n="down" /><span>Unfold</span></button>}
+  </>;
 }
