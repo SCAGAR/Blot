@@ -69,9 +69,9 @@ export function Btn({ icon, label, onClick, active, title, cls = '', keep, cap, 
   );
 }
 
-export function Dialog({ title, onClose, wide, full, children, foot }) {
+export function Dialog({ title, onClose, wide, full, page, children, foot }) {
   return (
-    <div class="overlay" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div class={`overlay ${page ? 'as-page' : ''}`} onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div class={`dialog ${wide ? 'wide' : ''} ${full ? 'full' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <header class="d-head"><h2>{title}</h2><Btn icon="x" title="Close" onClick={onClose} /></header>
         <div class="d-body">{children}</div>

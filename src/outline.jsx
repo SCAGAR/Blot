@@ -345,7 +345,7 @@ export function OutlineDialog() {
   const pick = v => { S.ui.olview = v; emit(); };
   const linkRow = S.ui.linkRow && S.p.rows.find(r => r.id === S.ui.linkRow);
   return (
-    <Dialog title="Outline" onClose={closeDialog} wide full>
+    <Dialog title="Outline" onClose={closeDialog} wide full page>
       <div class="th-pick">
         <Seg label="Outline view" value={view} onChange={pick} options={[
           { v: 'plan', icon: 'type', label: 'Story' }, { v: 'wall', icon: 'threads', label: 'Wall' }, { v: 'outline', icon: 'doc', label: 'Outline' }, { v: 'cast', icon: 'users', label: 'Cast' },

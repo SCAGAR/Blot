@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.30e';
+export const VERSION = '2026.12.31';
 export const NEWS = [
+  'On a phone, the Outline now fills the whole screen instead of sitting in a window, and its tabs share the top row with the ×, so there is more room for the story.',
   'Fixed: opening another scene while the on-screen keyboard was still in the middle of a word could leave “This part of Blot hit a problem” where the text should be. If the editor ever does fail, it now starts again by itself, in the same place.',
   'The pomodoro is now there whenever you enter focus mode, at the top right beside the ×. Tap it to start. To hide it, tap the blot at the top left, then Pomodoro.',
   'The Release button has a small red dot when a chapter is due to be posted.',

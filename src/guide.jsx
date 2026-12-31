@@ -158,7 +158,7 @@ export const SECTIONS = [
     ['p', 'Tap a folder in the binder to see its scenes as **index cards**, or press the book button beside it for the **manuscript view**: all the scenes as one page. Tap any paragraph there to edit it.'],
   ]],
   ['plan', 'Plan a story: Story and Wall', [
-    ['p', 'Open **Outline** from the binder. Its four pages are looks at one plan: **Story** (write it), **Wall** (see it), **Outline** (the list) and **Cast** (who is where).'],
+    ['p', 'Open **Outline** from the binder. Its four pages are looks at one plan: **Story** (write it), **Wall** (see it), **Outline** (the list) and **Cast** (who is where). On a phone it fills the screen; the × or Android’s Back closes it.'],
     ['h', '1. Pour it out'],
     ['p', 'On **Story**, write the whole thing as it comes to you, one line for each thing that happens. Enter starts a new line. You can also paste one in.'],
     ['h', '2. Mark where things start'],

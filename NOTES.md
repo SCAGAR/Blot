@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/outpage.mjs   # the Outline fills a phone screen, upright and sideways, and stays a window on a tablet
 node test/midword.mjs   # a scene opened while the on-screen keyboard is mid-word; the editor starts again by itself after a failure
 node test/tw.mjs        # typewriter mode keeps the caret centred
 node test/reload.mjs    # 30 reloads in a row (caught a startup race once)
@@ -264,6 +265,11 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2026.12.31: the Outline is a whole page on a phone
+
+- `Dialog` has a `page` prop (class `as-page` on the overlay). On a phone (640 px wide or less, or a phone on its side) the window has no edges or title row, and the view tabs share the top row with the ×. The tabs stay put while the list scrolls. Tablets and PCs keep the window. Only the Outline uses it.
+- `test/outpage.mjs` checks it at four sizes.
 
 ## 2026.12.30e: the editor pane crash when a scene opens mid-word
 

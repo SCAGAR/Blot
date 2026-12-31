@@ -1556,3 +1556,14 @@ html.still .main::before, html.still .scenery * { animation: none !important; }
   /* correcting a session in Stats */
   .tbl tr.editing { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: calc(100vw - 48px); } .tbl tr.editing td { border: 0; padding: 4px 0; } .tbl tr.editing .acts { flex: 1 0 100%; text-align: left; }
 }
+
+/* ---------- the Outline is a whole page on a phone, upright or sideways: no edges, and the tabs share the top row with the × ---------- */
+@media (max-width: 640px), (max-height: 500px) and (max-width: 960px) {
+  .overlay.as-page { padding: 0; background: var(--paper); }
+  .as-page > .dialog { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); position: relative; }
+  .as-page > .dialog > .d-head { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px); padding: 0 !important; }
+  .as-page > .dialog > .d-head h2 { display: none; } /* (the window keeps its name for screen readers, and the tabs say where you are) */
+  .as-page > .dialog > .d-body { padding: 6px 12px 0; }
+  .as-page > .dialog > .d-body > .th-pick { margin: -6px 0 0; padding: 6px 44px 6px 0; position: sticky; top: -6px; z-index: 2; background: var(--paper); flex: none; } /* stays while a long list scrolls under it */
+  .as-page > .dialog > .d-body > .th-pick .chk { margin: 4px -44px 0 0; flex: 1 0 100%; }
+}
