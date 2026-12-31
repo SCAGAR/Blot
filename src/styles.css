@@ -659,7 +659,7 @@ input[type=range] { width: 100%; accent-color: var(--acc); }
 .w-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .w-row-side small { color: var(--faint); font-size: 12px; }
 .w-kind { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--field); color: var(--mut); }
-.w-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; overflow-y: auto; min-height: 0; flex: 1; padding: 4px 2px 20px; align-content: start; }
+.w-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; overflow-y: auto; min-height: 0; flex: 1; padding: 4px 2px 20px; align-content: start; grid-auto-rows: max-content; } /* (or many tiles are squashed to fit) */
 .w-tile { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line); background: var(--paper); border-radius: 12px; overflow: hidden; padding: 0 0 10px; cursor: pointer; text-align: left; color: var(--ink); }
 .w-tile:hover { border-color: var(--acc); }
 .w-tile img, .w-tile-ph { width: 100%; aspect-ratio: 1; object-fit: cover; display: grid; place-items: center; margin-bottom: 6px; }
@@ -1557,7 +1557,7 @@ html.still .main::before, html.still .scenery * { animation: none !important; }
   .tbl tr.editing { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: calc(100vw - 48px); } .tbl tr.editing td { border: 0; padding: 4px 0; } .tbl tr.editing .acts { flex: 1 0 100%; text-align: left; }
 }
 
-/* ---------- the Outline is a whole page on a phone, upright or sideways: no edges, and the tabs share the top row with the × ---------- */
+/* ---------- the Outline and the wiki are whole pages on a phone, upright or sideways: no edges, and what is at the top shares its row with the × ---------- */
 @media (max-width: 640px), (max-height: 500px) and (max-width: 960px) {
   .overlay.as-page { padding: 0; background: var(--paper); }
   .as-page > .dialog { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); position: relative; }
@@ -1566,4 +1566,12 @@ html.still .main::before, html.still .scenery * { animation: none !important; }
   .as-page > .dialog > .d-body { padding: 6px 12px 0; }
   .as-page > .dialog > .d-body > .th-pick { margin: -6px 0 0; padding: 6px 44px 6px 0; position: sticky; top: -6px; z-index: 2; background: var(--paper); flex: none; } /* stays while a long list scrolls under it */
   .as-page > .dialog > .d-body > .th-pick .chk { margin: 4px -44px 0 0; flex: 1 0 100%; }
+  /* the wiki: a new name, or a page's own buttons, beside the ×; search, views and export on one line */
+  .as-page > .dialog > .d-body > .wiki-add { padding-right: 46px; flex: none; }
+  .as-page .wiki-bar .spacer { display: none; } .as-page .wiki-bar .tags { flex: 1 0 100%; } .as-page .wiki-bar .w-search { flex: 1 1 0; min-width: 90px; width: auto; }
+  .as-page .w-page-bar { padding-right: 46px; margin-bottom: 8px; }
+}
+@media (max-width: 640px) {
+  .as-page > .dialog > .d-body > .wiki-add { padding-right: 0; } .as-page > .dialog > .d-body > .wiki-add > input { width: calc(100% - 46px); }
+  .as-page .w-page-bar { gap: 2px; padding-right: 42px; } .as-page .w-page-bar .btn:not(.btn-ico) { padding-left: 7px; padding-right: 7px; white-space: nowrap; } .as-page .w-page-bar .btn:not(.btn-ico):not(:first-child) svg { display: none; } .as-page .w-page-bar .btn-ico { flex: none; min-width: 0; width: 34px; padding-left: 0; padding-right: 0; justify-content: center; }
 }

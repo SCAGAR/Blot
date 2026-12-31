@@ -246,7 +246,7 @@ function WikiIndex() {
 export function WikiDialog() {
   const page = S.ui.wpage && N(S.ui.wpage) ? S.ui.wpage : null;
   return (
-    <Dialog title="Story wiki" onClose={() => { S.ui.wpage = null; closeDialog(); }} wide full>
+    <Dialog title="Story wiki" onClose={() => { S.ui.wpage = null; closeDialog(); }} wide full page>
       {page ? <WikiPage id={page} key={page} /> : <WikiIndex />}
     </Dialog>
   );

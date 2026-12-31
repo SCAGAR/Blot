@@ -204,7 +204,7 @@ export const SECTIONS = [
   ]],
   ['cast', 'Wiki and cast', [
     ['h', 'The wiki'],
-    ['p', 'A page for every character, place and thing: a picture, quick facts, an article, and every scene they appear in. Select a name and press **To wiki**, or type **[[** in a scene. Add nicknames under **Also known as** and Blot finds those as well.'],
+    ['p', 'A page for every character, place and thing: a picture, quick facts, an article, and every scene they appear in. Select a name and press **To wiki**, or type **[[** in a scene. Add nicknames under **Also known as** and Blot finds those as well. On a phone the wiki fills the screen; the × or Android’s Back closes it.'],
     ['p', 'Each character has a part in the story: main, side, recurring, background, or your own. Choose **Edit this list** in the dropdown to rename them or change their colours. Kinds of page work the same way, so you can add Technique or Sect.'],
     ['h', 'Who is in a scene'],
     ['p', 'The inspector’s **Wiki** tab lists the names in the open scene. Mark each one as **There** or **Mentioned only**.'],

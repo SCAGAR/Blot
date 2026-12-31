@@ -26,7 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
-node test/outpage.mjs   # the Outline fills a phone screen, upright and sideways, and stays a window on a tablet
+node test/outpage.mjs   # the Outline and the wiki fill a phone screen, upright and sideways, and stay windows on a tablet
 node test/midword.mjs   # a scene opened while the on-screen keyboard is mid-word; the editor starts again by itself after a failure
 node test/tw.mjs        # typewriter mode keeps the caret centred
 node test/reload.mjs    # 30 reloads in a row (caught a startup race once)
@@ -265,6 +265,12 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2026.12.31b: the wiki is a whole page on a phone too
+
+- `WikiDialog` uses the same `page` prop as the Outline. The × shares the row of the new-name box (or of a page's own buttons).
+- Gallery: `grid-auto-rows: max-content`. The tiles hide their overflow, so with many entries the rows shrank to fit the box instead of scrolling.
+- `test/outpage.mjs` checks both.
 
 ## 2026.12.31: the Outline is a whole page on a phone
 
