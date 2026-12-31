@@ -212,6 +212,27 @@ export function subtreeEnd(i, rows = R()) {
   while (j < rows.length && rows[j].level > lv) j++;
   return j;
 }
+// Folding (fold.jsx): an arc's fold holds its sub-arcs as well, though they are rows of the same level.
+export const rankOf = r => (r.level === 1 && r.tier === 'sub' ? 1.5 : r.level);
+export function foldEnd(i, rows = R()) {
+  const k = rankOf(rows[i]);
+  let j = i + 1;
+  while (j < rows.length && rankOf(rows[j]) > k) j++;
+  return j;
+}
+// the rows out of sight inside folded ones
+export function hiddenRows(rows = R()) {
+  const out = new Set();
+  for (let i = 0; i < rows.length; i++) if (rows[i].collapsed) { const e = foldEnd(i, rows); for (let j = i + 1; j < e; j++) out.add(rows[j]); i = e - 1; }
+  return out;
+}
+// open whatever a row is folded inside (self: the row's own fold too)
+export function revealRow(id, self = false) {
+  const rows = R(), at = rows.findIndex(r => r.id === id);
+  if (at < 0) return;
+  for (let i = 0; i < at; i++) if (rows[i].collapsed && foldEnd(i, rows) > at) delete rows[i].collapsed;
+  if (self) delete rows[at].collapsed;
+}
 export function parentRow(i, rows = R()) {
   for (let j = i - 1; j >= 0; j--) if (rows[j].level < rows[i].level) return rows[j];
   return null;
@@ -254,12 +275,17 @@ export function beatsFor(id) {
 }
 
 // move a row and everything under it to just before (or after) another row, taking that row's level
-export const outlineMoved = { ids: [] };
+// ids: rows moved in the outline. sync: the rows were put back or replaced as a whole (undo, a pasted plan), so the
+// arc and sub-arc folders in the binder take the rows' order.
+export const outlineMoved = { ids: [], sync: false };
+// an arc that is folded, or that is a folder in the binder, is one piece: its sub-arcs belong to it
+export const onePiece = r => rankOf(r) === 1 && !!(r.collapsed || (r.folder && S.p.followOutline));
 export function moveBlock(fromId, targetId, pos, internal = false) {
   const rows = R(), i = rows.findIndex(r => r.id === fromId);
   if (i < 0) return;
   if (!internal) outlineMoved.ids.push(fromId);
-  const block = rows.slice(i, subtreeEnd(i));
+  const arc = !internal && rankOf(rows[i]) === 1, to = rows.find(r => r.id === targetId), whole = arc && onePiece(rows[i]) && (!to || (to.level === 1 && pos !== 'in' && pos !== 'start'));
+  const block = rows.slice(i, whole ? foldEnd(i) : subtreeEnd(i));
   if (block.some(r => r.id === targetId)) return;
   rows.splice(i, block.length);
   let at, level = block[0].level;
@@ -269,10 +295,11 @@ export function moveBlock(fromId, targetId, pos, internal = false) {
     const tl = rows[t].level;
     if (pos === 'in') { at = subtreeEnd(t, rows); level = Math.min(3, tl + 1); }
     else if (pos === 'start') { at = t + 1; level = Math.min(3, tl + 1); }
-    else { at = pos === 'before' ? t : subtreeEnd(t, rows); level = tl; }
+    else { at = pos === 'before' ? t : arc && onePiece(rows[t]) ? foldEnd(t, rows) : subtreeEnd(t, rows); level = tl; }
   }
   // linked rows keep their level: a chapter stays a chapter
   if (block[0].link && isChapterNode(block[0].link)) level = 2;
+  if (block[0].folder) level = 1; // and an arc that is a folder stays an arc
   const d = level - block[0].level;
   for (const r of block) r.level = Math.max(1, Math.min(3, r.level + d));
   rows.splice(at, 0, ...block);
@@ -284,6 +311,11 @@ export function reconcile() {
   const p = S.p;
   if (!p || !p.rows || !p.followOutline) { moved.id = null; return; }
   const rows = p.rows, ms = p.nodes.manuscript;
+  // an arc or sub-arc that is a folder was moved in the outline: the folder itself moves in the binder, with all it holds
+  const { ids: om, sync } = outlineMoved;
+  Object.assign(outlineMoved, { ids: [], sync: false });
+  const arcs = om.map(id => rows.find(r => r.id === id)).filter(r => r && r.level === 1 && r.folder && N(r.folder));
+  if (!moved.id) for (const r of sync ? rows.filter(r => r.level === 1 && r.folder && N(r.folder)) : arcs) placeFolder(rows, r);
   const chapters = chaptersIn();
   const top = new Set(chapters);
   const seen = new Set();
@@ -312,7 +344,7 @@ export function reconcile() {
     seen.add(cid);
   });
   // something was dragged in the binder or on the corkboard (a chapter, or a whole part): the rows follow the binder
-  const mv = moved.id;
+  const mv = moved.id || (!sync && arcs.length > 0);
   moved.id = null;
   if (mv) {
     for (let k = 0; k < chapters.length; k++) {
@@ -327,11 +359,30 @@ export function reconcile() {
     }
   }
   // a chapter moved in the outline under an arc or sub-arc that is a binder folder goes into that folder
-  const om = outlineMoved.ids;
-  outlineMoved.ids = [];
   if (!mv) for (const id of om) intoFolders(rows, id, top);
+  if (!mv && sync) for (const r of rows.filter(r => r.level === 2 && top.has(r.link))) { const F = actOfIndex(rows.indexOf(r))?.folder; if (F && !under(r.link, F)) intoFolders(rows, r.id, top); }
   applyOrder(rows.filter(r => r.level === 2 && top.has(r.link)).map(r => r.link));
   syncParts(rows);
+}
+const under = (id, F) => { for (let x = S.p.nodes[id]?.parent; x; x = S.p.nodes[x]?.parent) if (x === F) return true; return false; };
+// put an arc's or sub-arc's folder where its row is: after whatever comes before it there, inside the same folder
+function placeFolder(rows, r) {
+  const nodes = S.p.nodes, F = r.folder, at = rows.indexOf(r);
+  let P = nodes[F].parent;
+  if (rankOf(r) === 1.5) {
+    // a sub-arc moved to another arc goes into that arc's folder
+    const arc = rows.slice(0, at).reverse().find(x => rankOf(x) === 1);
+    if (arc?.folder && nodes[arc.folder] && arc.folder !== F && !under(arc.folder, F)) P = arc.folder;
+  }
+  const inP = x => { let id = x.level === 1 ? x.folder : x.level === 2 ? x.link : ''; while (id && nodes[id] && nodes[id].parent !== P) id = nodes[id].parent; return id && nodes[id] && id !== F ? id : ''; };
+  const before = rows.slice(0, at).map(inP).filter(Boolean).pop() || '', known = new Set(rows.map(inP).filter(Boolean));
+  const kids = nodes[P].children, now = kids.indexOf(F);
+  if (now >= 0 && (kids.slice(0, now).filter(x => known.has(x)).pop() || '') === before) return; // already there
+  const from = nodes[nodes[F].parent].children;
+  from.splice(from.indexOf(F), 1);
+  const first = kids.findIndex(x => known.has(x));
+  kids.splice(before ? kids.indexOf(before) + 1 : Math.max(0, first), 0, F);
+  nodes[F].parent = P;
 }
 function intoFolders(rows, rowId, top) {
   const nodes = S.p.nodes, i = rows.findIndex(r => r.id === rowId);
@@ -382,7 +433,14 @@ function syncParts(rows) {
   };
   for (const r of rest) {
     if (r.level === 2 && r.link && nodes[r.link]) {
-      for (const f of partsAbove(r.link)) if (tagged(f) && !emitted.has(f)) { emitted.add(f); out.push(mk(f)); }
+      for (const f of partsAbove(r.link)) if (tagged(f) && !emitted.has(f)) {
+        emitted.add(f);
+        const row = mk(f), was = rows.indexOf(row);
+        // chapters planned at the start of this arc, not written yet, stay under it
+        let at = out.length;
+        while (was >= 0 && at > 0 && out[at - 1].level > 1 && !(out[at - 1].level === 2 && out[at - 1].link) && rows.indexOf(out[at - 1]) > was) at--;
+        out.splice(at, 0, row);
+      }
     }
     out.push(r);
   }

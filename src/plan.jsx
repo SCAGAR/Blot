@@ -6,8 +6,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { S, N, emit, toast, touch, chaptersIn, chapterName, chapterOf, closeDialog, openDialog, select, setMeta, wcOf } from './store.js';
 import { Icon, Btn, openMenu, keepFocus, autosize, autosizeNow } from './ui.jsx';
 import { uid } from './util.js';
-import { newRow, actColor, rowColor, rowFor, wikiEntries, roleColor, PLACE_COLOR, written, actOfIndex, parentRow, startWriting, createEntry, findEntry, textEntries } from './story.js';
+import { newRow, actColor, rowColor, rowFor, wikiEntries, roleColor, PLACE_COLOR, written, actOfIndex, parentRow, startWriting, createEntry, findEntry, textEntries, foldEnd, hiddenRows, revealRow,
+} from './story.js';
 import { undoOutline } from './outline.jsx';
+import { FoldBtn, FoldMenu, insideOf } from './fold.jsx';
 import { applyStory, looksLikeStory, planChange, readStory, storyText } from './storytext.js';
 
 const light = () => touch('light');
@@ -308,7 +310,10 @@ function Tags({ line }) {
 
 function PageView({ picked, setPicked, onLink }) {
   const plan = planOf(), rs = rows(), { home, groups } = storyGroups();
-  const lines = [...groups.values()].flat(); // as they are shown
+  // whatever is about to be typed in or shown is never left inside a fold
+  if (S.ui.focusLine) { const id = S.ui.focusLine.id, l = lineById(id); if (l) revealRow(home(l), true); else revealRow(id); }
+  const hidden = hiddenRows(rs), total = plan.lines.length;
+  const lines = [...groups].filter(([id]) => { const r = id && rowById(id); return !r || !(r.collapsed || hidden.has(r)); }).flatMap(g => g[1]); // as they are shown
   const refs = useRef({});
   useLayoutEffect(() => {
     const f = S.ui.focusLine, el = f && refs.current[f.id];
@@ -397,7 +402,7 @@ function PageView({ picked, setPicked, onLink }) {
         <button class="pl-gut" title="Pick this line (Shift: pick a run of lines)" aria-label="Pick line" aria-pressed={picked.has(l.id)} onClick={e => tick(l, e)} {...keepFocus}><i /></button>
         <div class="pl-box">
           <Mirror line={l} />
-          <textarea rows={1} class="pl-text" value={l.text} placeholder={lines.length === 1 ? 'Write the story as it comes. And then… and then…' : ''} aria-label="Story line"
+          <textarea rows={1} class="pl-text" value={l.text} placeholder={total === 1 ? 'Write the story as it comes. And then… and then…' : ''} aria-label="Story line"
             ref={el => { refs.current[l.id] = el; autosize(el); }} onInput={e => input(l, e)} onKeyDown={e => key(l, e)}
             onFocus={() => { S.ui.planCur = l.id; }} onSelect={e => { S.ui.planSel = { id: l.id, a: e.target.selectionStart, b: e.target.selectionEnd }; }} />
         </div>
@@ -420,9 +425,10 @@ function PageView({ picked, setPicked, onLink }) {
         <button class="btn link" onClick={() => start('')}>{groups.get('').length ? 'Add a line' : 'Add a line that has no place yet'}</button>
       </div>}
       {groups.get('').flatMap(Line)}
-      {rs.map(r => (
+      {rs.filter(r => !hidden.has(r)).map(r => { const full = groups.get(r.id).length > 0 || foldEnd(rs.indexOf(r)) > rs.indexOf(r) + 1, shut = full && r.collapsed; return (
         <section key={r.id} class="st-sec" style={`--pc:${rowColor(r) || '#8b94a8'}`} data-mark={r.id}>
-          <div class={`st-mark k${r.level}${isSub(r) ? ' sub' : ''}`}>
+          <div class={`st-mark k${r.level}${isSub(r) ? ' sub' : ''}${shut ? ' shut' : ''}`}>
+            {full ? <FoldBtn r={r} name={rowName(r)} /> : <span class="fold" />}
             <small>{kindOf(r)}{nums.has(r.id) ? ' ' + nums.get(r.id) : ''}</small>
             <input class="st-name" value={r.text} placeholder={r.link && N(r.link) ? chapterName(r.link) : 'Name it, or leave it for later'} aria-label={`${kindOf(r)} name`} ref={el => { refs.current[r.id] = el; }}
               onInput={e => { nameMark(r, e.target.value); if (r.folder && N(r.folder)) N(r.folder).title = r.text || N(r.folder).title; light(); }}
@@ -430,10 +436,11 @@ function PageView({ picked, setPicked, onLink }) {
             {tiedTo(r.id).length > 0 && <button class="pl-tag str" title="Tied with a string. Show it on the wall" onClick={() => openWall(r.id)}><Icon n="threads" s={13} />{tiedTo(r.id).length}</button>}
             <Btn icon="more" title={`More for this ${kindOf(r).toLowerCase()}`} onClick={e => markMenu(e, r)} />
           </div>
-          {groups.get(r.id).flatMap(Line)}
-          {!groups.get(r.id).length && <button class="btn link st-add" onClick={() => start(r.id)}>What happens?</button>}
+          {shut && <button class="btn link st-add st-in" title="Unfold" onClick={() => { revealRow(r.id, true); light(); emit(); }}>{insideOf(r, x => groups.get(x.id).filter(l => l.text.trim()).length) || 'Empty'}</button>}
+          {!shut && groups.get(r.id).flatMap(Line)}
+          {!shut && !groups.get(r.id).length && <button class="btn link st-add" onClick={() => start(r.id)}>What happens?</button>}
         </section>
-      ))}
+      ); })}
     </div>
   );
 }
@@ -511,6 +518,7 @@ export function PlanView() {
       <div class="ol-bar" role="toolbar" aria-label="Story page tools">
         <button class="btn primary" {...keepFocus} onClick={() => startLink(null, document.activeElement?.classList.contains('pl-text') ? document.activeElement : null)} title="Move the line you are in (or the picked lines) to a chapter, or tie the words you selected to someone (Ctrl+L)"><Icon n="link" /><span>Send to…</span></button>
         <button class="btn" onClick={e => openMenu(e, [{ head: 'Work on the plan with Claude' }, { label: 'Copy the whole plan', icon: 'export', fn: copyAll }, { label: 'Paste it back…', icon: 'import', fn: pasteBack }])} title="Copy the plan into a chat with Claude, and paste the edited one back"><Icon n="sync" /><span>Claude</span></button>
+        <FoldMenu />
         {picked.size > 0 && <><span class="muted small">{picked.size} picked</span><button class="btn link" onClick={() => setPicked(new Set())}>Clear</button></>}
         <span class="spacer" />
         <span class="muted small">{all} line{all === 1 ? '' : 's'}{all ? `, ${loose} not placed yet` : ''}</span>

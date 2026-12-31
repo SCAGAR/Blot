@@ -584,7 +584,7 @@ input[type=range] { width: 100%; accent-color: var(--acc); }
 .orow-wrap.l3 .orow, .orow-wrap.l3 .onotes { --ind: 52px; }
 .orow.cur { background: color-mix(in srgb, var(--pc, var(--acc)) 8%, transparent); }
 .orow .grip { margin-top: 6px; touch-action: none; }
-.otw { width: 22px; height: 30px; border: 0; background: none; color: var(--faint); display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
+.fold { width: 24px; height: 30px; border: 0; background: none; color: var(--faint); display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
 .odot { width: 14px; height: 14px; border-radius: 50%; border: 0; flex: none; margin: 9px 4px 0 2px; cursor: pointer; background: var(--pc, var(--line)); box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px color-mix(in srgb, var(--pc, var(--line)) 40%, transparent); padding: 0; }
 .otext { flex: 1; min-width: 0; border: 0; background: none; resize: none; overflow: hidden; color: var(--ink); padding: 4px 4px; border-radius: 4px; font: 16px/1.5 var(--serif); }
 .otext:focus { outline: none; }
@@ -1492,6 +1492,12 @@ html.still .main::before, html.still .scenery * { animation: none !important; }
 .st-mark.k1 .st-name { font-size: 23px; } .st-mark.k1.sub .st-name { font-size: 20px; } .st-mark.k3 .st-name { font-size: 16px; }
 .st-name::placeholder { color: var(--faint); font-weight: 400; font-style: italic; } .st-name:focus { background: var(--field); }
 .st-add { margin: 0 0 4px 38px; font-size: 13px; }
+.fold:hover, .fold:focus-visible, .shut > .fold { color: var(--ink); }
+/* a folded outline row is just its heading and what it holds */
+.orow.shut:not(.cur) .osum:placeholder-shown { visibility: hidden; } .orow.shut .ometa .chip:not(.fold-in, .ver) { display: none; }
+@media (max-width: 760px) { .orow.shut:not(.cur) .osum:placeholder-shown { display: none; } }
+.st-mark { padding-left: 2px; gap: 4px; } .st-mark small { margin-right: 4px; } .st-in { color: var(--mut); margin-left: 54px; }
+@media (pointer: coarse) { .fold { width: 32px; height: 38px; } span.fold { width: 20px; } .st-in { margin-left: 62px; min-height: 34px; } }
 .pl-tag.str { --pc: var(--string); color: var(--string); }
 .st-names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
 :root { --string: color-mix(in srgb, #e02f3c 82%, var(--ink)); }

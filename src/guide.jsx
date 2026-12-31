@@ -159,6 +159,7 @@ export const SECTIONS = [
   ]],
   ['plan', 'Plan a story: Story and Wall', [
     ['p', 'Open **Outline** from the binder. Its four pages are looks at one plan: **Story** (write it), **Wall** (see it), **Outline** (the list) and **Cast** (who is where). On a phone it fills the screen; the × or Android’s Back closes it.'],
+    ['p', 'On Story and Outline, the arrow beside an arc, sub-arc, chapter or scene **folds** it to its heading. **Fold** at the top does the whole plan: arcs only, down to chapters, or everything. Folding hides, it never deletes.'],
     ['h', '1. Pour it out'],
     ['p', 'On **Story**, write the whole thing as it comes to you, one line for each thing that happens. Enter starts a new line. You can also paste one in.'],
     ['h', '2. Mark where things start'],

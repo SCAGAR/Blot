@@ -1,6 +1,9 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.31b';
+export const VERSION = '2026.12.31c';
 export const NEWS = [
+  'Fold your plan to find your way around it. On the Story and Outline pages, the arrow beside an arc, sub-arc, chapter or scene folds it to its heading, and the Fold button folds the whole plan to its arcs or chapters, or opens it all again.',
+  'Folding an arc in the outline now folds its sub-arcs too, and moving a folded arc takes everything in it along.',
+  'Fixed: when your arcs are folders in the binder, moving one in the outline pulled its chapters out of the folder. The whole folder now moves, and Undo puts it back. A chapter you have only planned, placed first in such an arc, no longer jumps to the arc above.',
   'On a phone, the story wiki fills the whole screen too, with the × beside the name box and search, views and export on one line.',
   'Fixed: the wiki’s Gallery squashed its tiles into thin bars when there were many entries.',
   'On a phone, the Outline now fills the whole screen instead of sitting in a window, and its tabs share the top row with the ×, so there is more room for the story.',

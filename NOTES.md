@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/fold.mjs      # folding arcs, sub-arcs, chapters and scenes on the Story page and in the outline
 node test/outpage.mjs   # the Outline and the wiki fill a phone screen, upright and sideways, and stay windows on a tablet
 node test/midword.mjs   # a scene opened while the on-screen keyboard is mid-word; the editor starts again by itself after a failure
 node test/tw.mjs        # typewriter mode keeps the caret centred
@@ -265,6 +266,15 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2026.12.31c: folding the plan
+
+- `row.collapsed` now folds on the Story page as well as in the outline (`src/fold.jsx`: the arrow, the Fold menu, the words under a folded heading). It is saved with the project and left out of undo.
+- An arc and its sub-arcs are rows of the same level, so `subtreeEnd` stops at a sub-arc. Folding uses `foldEnd` and `rankOf` (story.js). `moveBlock` and `moveUpDown` use `foldEnd` for a folded arc, so its sub-arcs go with it. An open arc still moves without them, as before.
+- `revealRow` opens whatever a row is folded inside. Setting `S.ui.focusRow` or `S.ui.focusLine` does this by itself, so nothing you are sent to stays hidden.
+- Fixed on the way: with the manuscript following the outline, moving an arc row that is a binder folder moved its chapters one by one, out of the folder, and left it empty. `placeFolder` now moves the folder and the rows follow the binder. Undo and a pasted plan set `outlineMoved.sync`, so folders take the rows' order.
+- Also fixed: `syncParts` put a folder's row just before its first written chapter, so chapters planned above that one fell to the arc before.
+- `test/fold.mjs` covers all of it.
 
 ## 2026.12.31b: the wiki is a whole page on a phone too
 

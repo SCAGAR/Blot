@@ -160,6 +160,8 @@ export function applyStory(c) {
     if (r.folder && N(r.folder)) N(r.folder).title = to;
   }
   if (c.rows.filter(written).map(r => r.id).join() !== before) outlineMoved.ids.push(...c.rows.filter(r => r.level === 2 && written(r)).map(r => r.id));
+  const arcOrder = rs => rs.filter(r => r.level === 1 && r.folder).map(r => r.id).join();
+  if (arcOrder(c.rows) !== arcOrder(p.rows)) outlineMoved.sync = true;
   p.rows.splice(0, p.rows.length, ...c.rows);
   plan.lines = c.lines;
   plan.strings = c.strings;

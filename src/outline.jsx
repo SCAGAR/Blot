@@ -8,9 +8,10 @@ import { Icon, Btn, Seg, Dialog, Check, beginDrag, openMenu, keepFocus, autosize
 import { fmtNum } from './util.js';
 import { PlanView, linesForRow, planLinesMenu } from './plan.jsx';
 import { Wall } from './wall.jsx';
+import { FoldBtn, FoldMenu, insideOf } from './fold.jsx';
 import {
-  wikiEntries, castOf, rolesList, PLACE_COLOR, UNSET_COLOR, roleColor, TEMPLATES, PART_COLORS, linkLabel, newRow, subtreeEnd, parentRow, acts, actOfIndex,
-  rowColor, written, moveBlock, reconcile, startWriting, outlineMoved,
+  wikiEntries, castOf, rolesList, PLACE_COLOR, UNSET_COLOR, roleColor, TEMPLATES, PART_COLORS, linkLabel, newRow, subtreeEnd, foldEnd, hiddenRows, revealRow, parentRow, acts, actOfIndex,
+  rowColor, written, moveBlock, reconcile, startWriting, outlineMoved, onePiece,
 } from './story.js';
 
 const light = () => touch('light');
@@ -66,6 +67,7 @@ function restoreRows(json, at) {
     for (const r of before) if (r.link && !keep.has(r.link) && N(r.link) && rootOf(r.link) === 'manuscript' && (N(r.link).created || 0) >= at - 2000 && !wcOf(r.link)) trashNode(r.link);
     p.rows = rows;
     if (plan.length) p.plan = { ...p.plan, lines: plan, strings };
+    outlineMoved.sync = true;
     touch();
   } finally { hist.restoring = false; hist.lastText = null; }
 }
@@ -111,19 +113,21 @@ function outdent(i) {
 }
 // Alt+Up/Down: swap with the neighbouring row at the same level, or step out of (or into) the act or chapter above or below
 function moveUpDown(i, dir) {
-  const rows = S.p.rows, r = rows[i], end = subtreeEnd(i), len = end - i;
+  // an arc that is folded, or is a folder in the binder, goes as one piece, sub-arcs and all, and is stepped over as one
+  const rows = S.p.rows, r = rows[i], span = k => (onePiece(rows[k]) ? foldEnd(k) : subtreeEnd(k)), end = span(i), len = end - i;
   outlineMoved.ids.push(r.id);
   if (dir < 0) {
     if (i === 0) return false;
     let j = i - 1;
     while (j >= 0 && rows[j].level > r.level) j--;
+    if (r.level === 1 && !isSub(r)) for (let k = 0; k < j; k++) if (onePiece(rows[k]) && foldEnd(k) > j) j = k;
     const at = j < 0 ? i - 1 : j;
     const block = rows.splice(i, len);
     rows.splice(at, 0, ...block);
   } else {
     if (end >= rows.length) return false;
     const nx = rows[end];
-    const at = nx.level === r.level ? subtreeEnd(end) - len : end + 1 - len;
+    const at = nx.level === r.level ? span(end) - len : end + 1 - len;
     const block = rows.splice(i, len);
     rows.splice(at, 0, ...block);
   }
@@ -447,16 +451,11 @@ function OutlineEditor() {
     setCur(f.id);
   });
   if (!rows.length) return <Empty />;
-  const visible = [];
-  let hide = null;
-  rows.forEach((r, i) => {
-    if (hide !== null && r.level > hide) return;
-    hide = null;
-    visible.push(i);
-    if (r.collapsed && hasKids(i)) hide = r.level;
-  });
-  const vis = visible.map(i => rows[i]);
+  if (S.ui.focusRow) revealRow(S.ui.focusRow.id); // a row being shown or typed in is never left inside a fold
+  const hidden = hiddenRows(rows), vis = rows.filter(r => !hidden.has(r));
   const ci = cur ? rowIndex(cur) : -1, cr = ci >= 0 ? rows[ci] : null;
+  // Enter: the first child of an open row, or the next row of the same kind
+  const rowBelow = (r, i, text) => (hasKids(i) && !r.collapsed ? newRow(Math.min(3, r.level + 1), text) : newRow(r.level, text, isSub(r) && r.collapsed ? { tier: 'sub' } : {}));
   const key = (r, e) => {
     const i = rowIndex(r.id), el = e.target;
     if (e.isComposing || e.keyCode === 229) return;
@@ -472,8 +471,8 @@ function OutlineEditor() {
         // anywhere else: split here; the new row goes straight after (as the first child if this row has children)
         const after = r.text.slice(b);
         r.text = r.text.slice(0, a);
-        const nr = newRow(hasKids(i) && !r.collapsed ? Math.min(3, r.level + 1) : r.level, after);
-        rows.splice(r.collapsed ? subtreeEnd(i) : i + 1, 0, nr);
+        const nr = rowBelow(r, i, after);
+        rows.splice(r.collapsed ? foldEnd(i) : i + 1, 0, nr);
         focusRow(nr.id, 'start');
       }
       touch();
@@ -520,8 +519,8 @@ function OutlineEditor() {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       const i = rowIndex(r.id);
-      const nr = newRow(hasKids(i) && !r.collapsed ? Math.min(3, r.level + 1) : r.level, '');
-      rows.splice(r.collapsed ? subtreeEnd(i) : i + 1, 0, nr);
+      const nr = rowBelow(r, i, '');
+      rows.splice(r.collapsed ? foldEnd(i) : i + 1, 0, nr);
       focusRow(nr.id, 'start');
       touch();
     } else if (e.key === 'ArrowUp' && e.target.selectionStart === 0) { e.preventDefault(); refs.current[r.id]?.focus(); }
@@ -538,10 +537,15 @@ function OutlineEditor() {
       if (pos === 'after' && t.level < r.level) pos = 'start';
       return { el, pos: pos === 'start' ? 'after' : pos, rpos: pos, tid: t.id };
     },
-    drop({ tid, rpos }) { moveBlock(r.id, tid, rpos); touch(); },
+    drop({ tid, rpos }) {
+      moveBlock(r.id, tid, rpos);
+      touch();
+      const into = hiddenRows().has(r) && rows.slice(0, rowIndex(r.id)).reverse().find(x => x.collapsed && !hiddenRows().has(x));
+      if (into) toast(`Moved into “${into.text || (into.link && N(into.link) ? chapterName(into.link) : 'Untitled')}”, which is folded.`, { action: { label: 'Unfold', fn: () => { revealRow(r.id); light(); emit(); } } });
+    },
   });
   const words = r => {
-    if (r.level === 1) { const i = rowIndex(r.id); return rows.slice(i + 1, subtreeEnd(i)).filter(x => x.level === 2 && written(x)).reduce((t, x) => t + wcOf(x.link), 0); }
+    if (r.level === 1) { const i = rowIndex(r.id); return rows.slice(i + 1, r.collapsed ? foldEnd(i) : subtreeEnd(i)).filter(x => x.level === 2 && written(x)).reduce((t, x) => t + wcOf(x.link), 0); }
     return written(r) ? wcOf(r.link) : 0;
   };
   const allWords = rows.filter(r => r.level === 2 && written(r)).reduce((t, r) => t + wcOf(r.link), 0);
@@ -549,6 +553,7 @@ function OutlineEditor() {
   return (
     <div class="ol-ed">
       <div class="ol-bar" role="toolbar" aria-label="Row tools">
+        <FoldMenu />
         <button class="btn" {...keepFocus} disabled={!cr} title="Outdent (Shift+Tab)" onClick={() => cr && outdent(ci) && focusRow(cr.id)}><Icon n="left" /><span>Outdent</span></button>
         <button class="btn" {...keepFocus} disabled={!cr} title="Indent (Tab)" onClick={() => cr && indent(ci) && focusRow(cr.id)}><Icon n="right" /><span>Indent</span></button>
         <button class="btn" {...keepFocus} disabled={!cr} title="Move up (Alt+Up)" onClick={() => cr && moveUpDown(ci, -1) && focusRow(cr.id)}><Icon n="up" /></button>
@@ -561,13 +566,13 @@ function OutlineEditor() {
       </div>
       <div class="ol-rows">
         {vis.map(r => {
-          const i = rowIndex(r.id), kids = hasKids(i), color = rowColor(r), w = words(r);
+          const i = rowIndex(r.id), kids = foldEnd(i) > i + 1, color = rowColor(r), w = words(r);
           const notesOpen = r.notes || r.notesOpen;
           return (
             <div key={r.id} class={`orow-wrap l${r.level} ${r.level === 1 && r.tier === 'sub' ? 'sub' : ''}`} style={color ? `--pc:${color}` : ''}>
-              <div class={`orow l${r.level} ${cur === r.id ? 'cur' : ''} ${r.level >= 2 && !written(r) ? 'planned' : ''}`} data-orid={r.id}>
+              <div class={`orow l${r.level} ${cur === r.id ? 'cur' : ''} ${r.level >= 2 && !written(r) ? 'planned' : ''} ${kids && r.collapsed ? 'shut' : ''}`} data-orid={r.id}>
                 <span class="grip" onPointerDown={e => drag(e, r)} title="Press and hold to move" aria-hidden="true">⋮⋮</span>
-                {kids ? <button class="otw" aria-label={r.collapsed ? 'Expand' : 'Collapse'} onClick={() => { r.collapsed = !r.collapsed; light(); }}><Icon n={r.collapsed ? 'right' : 'down'} s={14} /></button> : <span class="otw" />}
+                {kids ? <FoldBtn r={r} name={r.text || (r.link && N(r.link) ? chapterName(r.link) : placeholderOf(r))} /> : <span class="fold" />}
                 <button class="odot" title="Colour" aria-label="Colour" onClick={e => colorMenu(e, r)} />
                 <div class="ofields">
                   <textarea rows={1} class="otext" value={r.text} placeholder={r.level === 2 && written(r) ? chapterName(r.link) : placeholderOf(r)} aria-label={`Level ${r.level} title`}
@@ -576,6 +581,7 @@ function OutlineEditor() {
                     ref={el => autosize(el)} onFocus={() => setCur(r.id)} onInput={e => { r.sum = e.target.value; autosize(e.target); light(); }} onKeyDown={e => sumKey(r, e)} />
                 </div>
                 <span class="ometa">
+                  {kids && r.collapsed && <button class="chip add fold-in" title="Unfold" onClick={() => { revealRow(r.id, true); light(); emit(); }}>{insideOf(r)}</button>}
                   {r.level >= 2 && written(r) && <button class="chip" onClick={() => openNode(r.link)} title="Open">{r.level === 2 ? chapterName(r.link) : linkLabel(r.link)}</button>}
                   {r.level >= 2 && !written(r) && <button class="chip add" onClick={() => startRow(r)}><Icon n="plus" s={12} /><span>Start writing</span></button>}
                   {r.level === 3 && written(r) && (r.alts || []).some(id => N(id)) && <button class="chip ver" onClick={e => versionMenu(e, r)} title="This scene has other versions">v1 of {versionsOf(r).length}</button>}
