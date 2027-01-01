@@ -68,7 +68,8 @@ await ev(() => { __blot.store.toast('Hello'); __blot.store.openDialog('stats'); 
 const tb = await page.locator('.toasts').boundingBox();
 check('a message shows at the top while a dialog is open', tb.y < 100, JSON.stringify(tb));
 await ev(() => __blot.store.closeDialog()); await clearToasts();
-await ev(() => { __blot.store.toast('Welcome test', { ms: 30000, welcome: true }); __blot.store.openDialog('settings'); }); await wait(150);
+await ev(() => { __blot.store.toast('Welcome test', { ms: 30000, welcome: true }); __blot.store.openDialog('settings'); });
+await page.waitForFunction(() => !__blot.S.ui.toasts.some(t => t.welcome), null, { timeout: 3000 }).catch(() => {});
 check('opening Settings clears the welcome message', await ev(() => !__blot.S.ui.toasts.some(t => t.welcome)));
 await ev(() => __blot.store.closeDialog());
 

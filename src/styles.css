@@ -715,12 +715,12 @@ a.wl.missing { color: var(--err); text-decoration-style: dashed; }
 .w-dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; font-size: 13px; }
 .w-dl dt { color: var(--mut); }
 .w-dl dd { margin: 0; }
-.w-card { position: fixed; z-index: 60; width: min(340px, calc(100vw - 20px)); background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; font-size: 14px; }
-.w-card header { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
-.w-card header > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-.w-card header b { font: 600 18px var(--serif); }
-.w-card-p { font: 14.5px/1.55 var(--serif); margin: 8px 0; }
-.w-card .btn-row { margin: 8px 0 0; }
+.wiki-tip { position: fixed; z-index: 60; width: min(340px, calc(100vw - 20px)); background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; font-size: 14px; }
+.wiki-tip header { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
+.wiki-tip header > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.wiki-tip header b { font: 600 18px var(--serif); }
+.wiki-tip-p { font: 14.5px/1.55 var(--serif); margin: 8px 0; }
+.wiki-tip .btn-row { margin: 8px 0 0; }
 
 /* ---------- manuscript view ---------- */
 .ms { flex: 1; overflow: auto; background: var(--paper); display: flex; align-items: flex-start; }
@@ -1264,7 +1264,7 @@ html.still .main::before, html.still .scenery * { animation: none !important; }
 [data-theme=darkroom] { --bg: #000; --paper: #000; --side: #070101; --ink: #c4523f; --mut: #9a4031; --faint: #6e2d23; --line: #270e0a; --acc: #d2583f; --acc-ink: #120200; --acc-soft: #30100a; --hl: rgba(210, 88, 63, .26); --note: #5c1f15; --note-ink: #ec9a86; --err: #e06a50; --ok: #a86a4a; --warn: #c8743c; --c1: #b94a36; --c2: #8a5038; --shadow: 0 0 0 1px #34130d; --field: rgba(196, 82, 63, .09); color-scheme: dark; }
 [data-theme=driftwood] { --bg: #0a0908; --paper: #0e0d0b; --side: #0a0908; --ink: #a79c8b; --mut: #827868; --faint: #5d5549; --line: #211e1a; --acc: #b08d62; --acc-ink: #120d06; --acc-soft: #2a2117; --hl: rgba(176, 141, 98, .24); --note: #4c3f2f; --note-ink: #d8c8b0; --err: #bf7560; --ok: #869a6c; --warn: #b89055; --c1: #a08259; --c2: #7d8a72; --shadow: 0 0 0 1px #29251f; --field: rgba(167, 156, 139, .07); color-scheme: dark; }
 :is([data-theme=candle], [data-theme=darkroom], [data-theme=driftwood]) { --hl-r: rgba(190, 60, 45, .3); --hl-g: rgba(105, 125, 55, .32); --hl-b: rgba(95, 105, 125, .32); --hl-p: rgba(130, 85, 110, .32); --hc-y: #8a6428; --hc-r: #8c3b2c; --hc-g: #66763a; --hc-b: #5a6a80; --hc-p: #7a5570; }
-:is([data-theme=candle], [data-theme=darkroom], [data-theme=driftwood]) :is(.cm-pic img, .w-card img, .card img) { filter: brightness(.6) sepia(.25); }
+:is([data-theme=candle], [data-theme=darkroom], [data-theme=driftwood]) :is(.cm-pic img, .wiki-tip img, .card img) { filter: brightness(.6) sepia(.25); }
 
 /* ---------- 2026.12.27c: three for fun ---------- */
 [data-theme=comic] { --bg: #ffd23f; --paper: #fffdf3; --side: #ffe27a; --ink: #161616; --mut: #4a4636; --faint: #857d5e; --line: #161616; --acc: #d7263d; --acc-ink: #fff; --acc-soft: #ffd0c7; --hl: #ffe45c; --note: #2b7fd6; --note-ink: #fff; --err: #b3162b; --ok: #1f7a3d; --warn: #8a5200; --c1: #2b7fd6; --c2: #d7263d; --shadow: 5px 5px 0 #161616; --field: rgba(22, 22, 22, .07); color-scheme: light; }

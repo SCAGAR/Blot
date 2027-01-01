@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/wikitip.mjs   # the small card for a wiki name: its size and place, in and out of focus mode
 node test/synopsis.mjs  # the synopsis under each heading on the Story page
 node test/fold.mjs      # folding arcs, sub-arcs, chapters and scenes on the Story page and in the outline
 node test/outpage.mjs   # the Outline and the wiki fill a phone screen, upright and sideways, and stay windows on a tablet
@@ -267,6 +268,11 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2027.01.01b: the wiki card is a card again
+
+- The wall’s cards and the card for a wiki name were both `.w-card`, so the wall’s later `position: relative; width: 100%` put the wiki card into the app’s grid. In focus mode it landed in the 0 px column and pushed the page off the screen. The wiki one is now `.wiki-tip`.
+- `test/wikitip.mjs` checks its size and place, in and out of focus mode.
 
 ## 2027.01.01: a synopsis on the Story page
 

@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2027.01.01';
+export const VERSION = '2027.01.01b';
 export const NEWS = [
+  'Fixed: tapping a wiki name in your text pushed the page aside, and in focus mode replaced it with a thin strip of letters. The small card shows beside the name again, and Esc closes just the card, not focus mode with it.',
   'Write a synopsis under any arc, sub-arc, chapter or scene on the Story page: a sentence or two, right below the name. It stays in view when the heading is folded.',
   'A synopsis is now one thing everywhere: the side panel, the corkboard cards, Story, Outline and the Wall all show the same one, and changing it in any of them changes it in all. If you had written two different ones for the same chapter or scene, both are kept, one under the other.',
   'Fixed: with the cursor in a box such as a synopsis, a change coming in from another device could be undone when you left the box, even if you had typed nothing.',

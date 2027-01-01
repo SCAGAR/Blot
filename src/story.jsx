@@ -313,7 +313,7 @@ export function WikiCard() {
   useEffect(() => {
     if (!c) return;
     const close = ev => { if (box.current && !box.current.contains(ev.target)) { S.ui.wcard = null; emit(); } };
-    const esc = ev => { if (ev.key === 'Escape') { S.ui.wcard = null; emit(); } };
+    const esc = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); S.ui.wcard = null; emit(); } }; // only the card: not focus mode with it
     const t = setTimeout(() => { document.addEventListener('pointerdown', close, true); document.addEventListener('keydown', esc, true); }, 0);
     return () => { clearTimeout(t); document.removeEventListener('pointerdown', close, true); document.removeEventListener('keydown', esc, true); };
   }, [c]);
@@ -331,7 +331,7 @@ export function WikiCard() {
   const close = () => { S.ui.wcard = null; emit(); };
   if (!e || !e.kind) {
     return (
-      <div class="w-card" ref={box} style="visibility:hidden" role="dialog" aria-label="Wiki link" onMouseLeave={c.hover ? close : undefined}>
+      <div class="wiki-tip" ref={box} style="visibility:hidden" role="dialog" aria-label="Wiki link" onMouseLeave={c.hover ? close : undefined}>
         <p><b>{c.name}</b> has no wiki page yet.</p>
         <p class="btn-row">{['Character', 'Place', 'Item', 'Term'].map(k => <button key={k} class="btn" onClick={() => { const id = createEntry(c.name, k); runLens(); openWikiPage(id); }}>Create as {k.toLowerCase()}</button>)}</p>
       </div>
@@ -340,10 +340,10 @@ export function WikiCard() {
   const ap = appearances(e.id);
   const first = (S.texts[e.id] || '').split('\n').find(x => x.trim());
   return (
-    <div class="w-card" ref={box} style="visibility:hidden" role="dialog" aria-label={`${e.title}, ${e.kind}`} onMouseLeave={c.hover ? close : undefined}>
+    <div class="wiki-tip" ref={box} style="visibility:hidden" role="dialog" aria-label={`${e.title}, ${e.kind}`} onMouseLeave={c.hover ? close : undefined}>
       <header><Avatar e={e} s={52} /><div><b>{e.title}</b><span class="w-kind">{e.kind}</span>{e.aliases?.length ? <small class="muted">also {e.aliases.join(', ')}</small> : null}</div></header>
       <FactLines e={e} />
-      {first && <p class="w-card-p">{inlinePlain(first).slice(0, 220)}{first.length > 220 ? '…' : ''}</p>}
+      {first && <p class="wiki-tip-p">{inlinePlain(first).slice(0, 220)}{first.length > 220 ? '…' : ''}</p>}
       <p class="muted small">{ap.total ? `Appears ${ap.total} time${ap.total > 1 ? 's' : ''} in ${ap.chapters.length} chapter${ap.chapters.length > 1 ? 's' : ''}.` : 'Not in the manuscript yet.'}</p>
       <p class="btn-row"><button class="btn primary" onClick={() => openWikiPage(e.id)}>Open page</button><button class="btn" onClick={() => { S.ui.pop = e.id; S.ui.wcard = null; emit(); }}><Icon n="popout" /><span>Pop out</span></button></p>
     </div>

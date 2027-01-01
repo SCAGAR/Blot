@@ -142,7 +142,7 @@ export function ManuscriptView({ id }) {
   useEffect(() => {
     const el = inline.box.current;
     if (!el) return;
-    const down = e => { if (inline.active && !e.target.closest('.ms-scene.on, .cm-tooltip, .w-card')) inline.close(); };
+    const down = e => { if (inline.active && !e.target.closest('.ms-scene.on, .cm-tooltip, .wiki-tip')) inline.close(); };
     el.addEventListener('pointerdown', down);
     return () => el.removeEventListener('pointerdown', down);
   });
