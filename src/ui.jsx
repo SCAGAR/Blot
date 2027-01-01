@@ -314,17 +314,16 @@ export function Num({ label, value, onChange, min, max, step = 1, unit = '', dig
 
 export function LiveInput({ value = '', onCommit, multiline, onKeyDown, delay = 800, ...rest }) {
   const [v, setV] = useState(value);
-  const st = useRef({ focused: false, v: value, value, onCommit, t: 0 });
+  const st = useRef({ typed: false, v: value, value, onCommit, t: 0 }); // typed: there is something in the box that is not saved yet
   st.current.value = value;
   st.current.onCommit = onCommit;
-  useEffect(() => { if (!st.current.focused) { setV(value); st.current.v = value; } }, [value]);
-  const commit = () => { const s = st.current; clearTimeout(s.t); s.t = 0; if (s.v !== s.value) { s.value = s.v; s.onCommit(s.v); } };
-  useEffect(() => { const off = on('hide', commit); return () => { off(); if (st.current.focused || st.current.t) commit(); }; }, []);
+  useEffect(() => { if (!st.current.typed) { setV(value); st.current.v = value; } }, [value]);
+  const commit = () => { const s = st.current; clearTimeout(s.t); s.t = 0; if (!s.typed) return; s.typed = false; if (s.v !== s.value) { s.value = s.v; s.onCommit(s.v); } };
+  useEffect(() => { const off = on('hide', commit); return () => { off(); commit(); }; }, []);
   const Tag = multiline ? 'textarea' : 'input';
   return <Tag {...rest} value={v}
-    onInput={e => { const s = st.current; setV(e.target.value); s.v = e.target.value; clearTimeout(s.t); s.t = setTimeout(commit, delay); rest.onInput?.(e); }}
-    onFocus={() => { st.current.focused = true; }}
-    onBlur={() => { st.current.focused = false; commit(); }}
+    onInput={e => { const s = st.current; setV(e.target.value); s.v = e.target.value; s.typed = true; clearTimeout(s.t); s.t = setTimeout(commit, delay); rest.onInput?.(e); }}
+    onBlur={commit}
     onKeyDown={e => { if (!multiline && e.key === 'Enter') e.target.blur(); onKeyDown?.(e); }} />;
 }
 

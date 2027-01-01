@@ -1491,6 +1491,8 @@ html.still .main::before, html.still .scenery * { animation: none !important; }
 .st-name { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); padding: 5px 2px; font: 600 19px/1.3 var(--serif); border-radius: 4px; }
 .st-mark.k1 .st-name { font-size: 23px; } .st-mark.k1.sub .st-name { font-size: 20px; } .st-mark.k3 .st-name { font-size: 16px; }
 .st-name::placeholder { color: var(--faint); font-weight: 400; font-style: italic; } .st-name:focus { background: var(--field); }
+.st-syn { display: block; box-sizing: border-box; width: calc(100% - 54px); max-width: 46em; margin: 0 0 4px 54px; padding: 3px 4px; border: 0; outline: 0; border-radius: 4px; background: none; resize: none; overflow: hidden; color: var(--mut); font: 15px/1.5 var(--serif); }
+.st-syn.k3 { margin-left: 64px; width: calc(100% - 64px); } .st-syn::placeholder { color: var(--faint); font-style: italic; } .st-syn:focus { background: var(--field); }
 .st-add { margin: 0 0 4px 38px; font-size: 13px; }
 .fold:hover, .fold:focus-visible, .shut > .fold { color: var(--ink); }
 /* a folded outline row is just its heading and what it holds */

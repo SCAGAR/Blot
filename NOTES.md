@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/synopsis.mjs  # the synopsis under each heading on the Story page
 node test/fold.mjs      # folding arcs, sub-arcs, chapters and scenes on the Story page and in the outline
 node test/outpage.mjs   # the Outline and the wiki fill a phone screen, upright and sideways, and stay windows on a tablet
 node test/midword.mjs   # a scene opened while the on-screen keyboard is mid-word; the editor starts again by itself after a failure
@@ -266,6 +267,15 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2027.01.01: a synopsis on the Story page
+
+- `.st-syn` edits `row.sum`, the field the outline and the Wall already had, so undo, merge and the copied plan (`> …`) needed nothing new.
+- `row.sum` and `node.synopsis` (inspector, corkboard, exports) are now one synopsis. `oneSynopsis` (story.js) runs on every change, load and sync, and copies whichever changed since they last agreed to the other. Two that differ on first load are joined, never dropped. Rows for arc folders count too.
+- Changing a synopsis in the inspector is now a step the outline’s Undo can take back.
+- `LiveInput` commits only what was typed (`typed`), not whatever it held when focused, so a change synced in meanwhile survives the blur.
+- Enter goes to the first line (or leaves the box when folded); Ctrl+A in the box picks its own text, not the plan.
+- `test/synopsis.mjs` covers it.
 
 ## 2026.12.31d: one-tap Unfold
 

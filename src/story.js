@@ -242,6 +242,31 @@ export const acts = () => R().filter(r => r.level === 1);
 export const actColor = act => (act ? act.color || PART_COLORS[acts().indexOf(act) % PART_COLORS.length] : '');
 export const actOfIndex = i => { const rows = R(); for (let j = i; j >= 0; j--) if (rows[j].level === 1) return rows[j]; return null; };
 export const rowFor = id => R().find(r => r.link === id);
+// One synopsis, wherever it is shown. A row keeps it as `sum` (Story, outline, Wall, the copied plan); the chapter, scene
+// or arc folder it stands for keeps it as `synopsis` (inspector, corkboard, exports). `agreed` remembers what both last
+// said, so whichever differs from that is the one just changed, however it was changed: typed, undone, pasted, synced.
+const agreed = { pid: null, map: new Map() };
+export function oneSynopsis() {
+  const p = S.p;
+  if (!p?.rows) return;
+  if (agreed.pid !== p.id) Object.assign(agreed, { pid: p.id, map: new Map() });
+  for (const r of p.rows) {
+    const id = r.link || r.folder, n = id && N(id);
+    if (!n) continue;
+    const k = r.id + ' ' + id, a = r.sum || '', b = n.synopsis || '', was = agreed.map.get(k);
+    let v = a;
+    if (a !== b) {
+      if (was !== undefined && (a === was || b === was)) v = a === was ? b : a;
+      else if (was !== undefined) v = b;
+      else if (!a.trim() || b.includes(a.trim())) v = b;
+      else if (b.trim() && !a.includes(b.trim())) v = b.trim() + '\n' + a.trim(); // written separately before they were one: keep both
+      if (a !== v) r.sum = v;
+      if (b !== v) { n.synopsis = v; if (was !== undefined) n.mod = Date.now(); }
+    }
+    agreed.map.set(k, v);
+  }
+}
+for (const ev of ['project-loaded', 'adopted']) on(ev, oneSynopsis);
 export const rowColor = r => { const i = R().indexOf(r); return r.color || actColor(actOfIndex(i)) || ''; };
 
 // the act a chapter (or anything inside it) belongs to
@@ -643,4 +668,4 @@ export async function replaceAll(found, withText) {
     setText(h.id, t.replace(found.rx, () => withText), 'tool');
   }
 }
-structHooks.push(reconcile, cleanAlts);
+structHooks.push(reconcile, cleanAlts, oneSynopsis);

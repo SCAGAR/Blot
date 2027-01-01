@@ -72,7 +72,7 @@ check('this project keeps its newest 30; its oldest, including those from before
 await ev(async () => { __blot.store.setPref('bakKeep', 10); await __blot.sync.backupNow(false); });
 await ev(async () => { const s = __blot.sync; await Promise.all([s.backupNow(false), s.backupNow(false), s.backupNow(false)]); });
 names = await list('bak');
-check('Settings: keep 10 backups, even with backups started at the same moment', names.filter(n => n.startsWith('Soul Shattering 2026')).length === 10, String(names.length));
+check('Settings: keep 10 backups, even with backups started at the same moment', names.filter(n => /^Soul Shattering 20\d\d-/.test(n)).length === 10, String(names.length));
 await page.click('.b-tools button[title="Settings"]');
 await page.click('.dialog .seg button:has-text("Files and backups")');
 await wait(200);

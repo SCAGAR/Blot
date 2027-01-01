@@ -1,6 +1,9 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2026.12.31d';
+export const VERSION = '2027.01.01';
 export const NEWS = [
+  'Write a synopsis under any arc, sub-arc, chapter or scene on the Story page: a sentence or two, right below the name. It stays in view when the heading is folded.',
+  'A synopsis is now one thing everywhere: the side panel, the corkboard cards, Story, Outline and the Wall all show the same one, and changing it in any of them changes it in all. If you had written two different ones for the same chapter or scene, both are kept, one under the other.',
+  'Fixed: with the cursor in a box such as a synopsis, a change coming in from another device could be undone when you left the box, even if you had typed nothing.',
   'When anything in your plan is folded, an Unfold button appears beside Fold and opens it all in one tap. “Fold again” in the message puts the folds back.',
   'Fold your plan to find your way around it. On the Story and Outline pages, the arrow beside an arc, sub-arc, chapter or scene folds it to its heading, and the Fold button folds the whole plan to its arcs or chapters, or opens it all again.',
   'Folding an arc in the outline now folds its sub-arcs too, and moving a folded arc takes everything in it along.',

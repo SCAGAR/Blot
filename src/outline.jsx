@@ -577,7 +577,7 @@ function OutlineEditor() {
                 <div class="ofields">
                   <textarea rows={1} class="otext" value={r.text} placeholder={r.level === 2 && written(r) ? chapterName(r.link) : placeholderOf(r)} aria-label={`Level ${r.level} title`}
                     ref={el => { refs.current[r.id] = el; autosize(el); }} onFocus={() => setCur(r.id)} onInput={e => input(r, e)} onKeyDown={e => key(r, e)} />
-                  <textarea rows={1} class="osum" value={r.sum || ''} placeholder="What happens" aria-label={`Level ${r.level} summary`}
+                  <textarea rows={1} class="osum" value={r.sum || ''} placeholder="Synopsis" aria-label={`Level ${r.level} summary`}
                     ref={el => autosize(el)} onFocus={() => setCur(r.id)} onInput={e => { r.sum = e.target.value; autosize(e.target); light(); }} onKeyDown={e => sumKey(r, e)} />
                 </div>
                 <span class="ometa">

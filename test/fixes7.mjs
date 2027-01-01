@@ -86,15 +86,17 @@ check('a rename and a move survive a scratchpad change on the other device', a.m
 check('and the scratchpad change survives too', a.scratch === 'Tablet idea' && b.scratch === 'Tablet idea', a.scratch);
 
 // both offline, both saved to their own copy of the folder: Syncthing keeps only one of the two project files
-await on(A, () => { const { store } = __blot; store.setMeta(byT('Three').id, { title: 'Three on the PC' }); store.addNode(byT('Four').id, 'doc', { title: 'PC scene', text: 'Written on the PC' }); store.setMeta(byT('Scene of Four').id, { synopsis: 'The PC wording' }); });
+await on(A, () => { const { store } = __blot; store.setMeta(byT('Three').id, { title: 'Three on the PC' }); store.addNode(byT('Four').id, 'doc', { title: 'PC scene', text: 'Written on the PC' }); store.setMeta(byT('Scene of Four').id, { synopsis: 'The PC wording' }); store.setMeta(byT('Four').id, { synopsis: 'Chapter, from the PC' }); });
 await save(A);
-await on(B, () => { const { store } = __blot; store.moveNode(byT('Two renamed').id, 'manuscript', 0); store.trashNode(byT('Scene of Three').id); store.addNode(byT('Two renamed').id, 'doc', { title: 'Tablet scene', text: 'Written on the tablet' }); store.setMeta(byT('Scene of Four').id, { synopsis: 'The tablet wording' }); });
+await on(B, () => { const { store } = __blot; store.moveNode(byT('Two renamed').id, 'manuscript', 0); store.trashNode(byT('Scene of Three').id); store.addNode(byT('Two renamed').id, 'doc', { title: 'Tablet scene', text: 'Written on the tablet' }); store.setMeta(byT('Scene of Four').id, { synopsis: 'The tablet wording' }); __blot.S.p.rows.find(r => r.link === byT('Four').id).sum = 'Chapter, from the tablet'; store.touch('light'); });
 await save(B); await settle();
 a = await look(A); b = await look(B);
 check('both offline: both devices end up the same', !alike(a, b).length, JSON.stringify([alike(a, b), a, b]));
 check('both offline: the PC’s rename and scene are there', a.ms.includes('Three on the PC') && a.ms.includes('PC scene') && b.texts.includes('Written on the PC'), a.ms);
 check('both offline: the tablet’s move, scene and trash are there', a.ms.startsWith('[["Two renamed"') && a.ms.includes('Tablet scene') && a.trash.includes('Scene of Three') && a.texts.includes('Written on the tablet'), a.ms + a.trash);
 check('both offline: two wordings of one synopsis are both kept', (a.syn + a.scratch).includes('The PC wording') && (a.syn + a.scratch).includes('The tablet wording'), a.syn + a.scratch);
+const chap = d => on(d, () => { const n = byT('Four'); return [n.synopsis, __blot.S.p.rows.find(r => r.link === n.id).sum]; }), ca = await chap(A), cb = await chap(B);
+check('a chapter’s synopsis changed in the panel here and in the outline there ends up one, the same on both, with the other kept', new Set([...ca, ...cb]).size === 1 && ['PC', 'tablet'].every(w => (ca[0] + a.scratch).includes('Chapter, from the ' + w)), JSON.stringify([ca, cb, a.scratch]));
 check('nothing appears twice', (a.ms.match(/PC scene/g) || []).length === 1 && (a.ms.match(/Tablet scene/g) || []).length === 1, a.ms);
 const stamps = await A.page.evaluate(async () => { const s = __blot.S.p.local.sync.stamp; await __blot.sync.syncNow(true); return [s, __blot.S.p.local.sync.stamp]; });
 check('then it settles: no more rewriting back and forth', stamps[0] === stamps[1]);

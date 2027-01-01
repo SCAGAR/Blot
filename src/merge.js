@@ -53,7 +53,7 @@ export function merge3(b, m, t, mine, lost = [], key = '', owner = null) {
   }
   if (keyed(m) && keyed(t)) return mergeList(b, m, t, mine, lost);
   const win = mine ? m : t, lose = mine ? t : m;
-  if (TEXTS.has(key) && typeof lose === 'string' && lose.trim() && !String(win).includes(lose.trim()))
+  if (TEXTS.has(key) && typeof lose === 'string' && lose.trim() && !String(win).includes(lose.trim()) && !lost.some(l => l.text === lose.trim()))
     lost.push({ what: key === 'scratch' ? '' : (owner && (owner.title || (key !== 'text' && owner.text))) || '', text: lose.trim() });
   return win;
 }

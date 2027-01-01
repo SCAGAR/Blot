@@ -436,6 +436,9 @@ function PageView({ picked, setPicked, onLink }) {
             {tiedTo(r.id).length > 0 && <button class="pl-tag str" title="Tied with a string. Show it on the wall" onClick={() => openWall(r.id)}><Icon n="threads" s={13} />{tiedTo(r.id).length}</button>}
             <Btn icon="more" title={`More for this ${kindOf(r).toLowerCase()}`} onClick={e => markMenu(e, r)} />
           </div>
+          <textarea rows={1} class={`st-syn k${r.level}`} value={r.sum || ''} placeholder="Synopsis, in a sentence or two" aria-label={`Synopsis of ${rowName(r)}`}
+            ref={el => autosize(el)} onInput={e => { r.sum = e.target.value; autosize(e.target); light(); }}
+            onKeyDown={e => { if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return; e.preventDefault(); if (shut) return e.target.blur(); const f = groups.get(r.id)[0]; if (f) { focus(f.id, 'start'); emit(); } else start(r.id); }} />
           {shut && <button class="btn link st-add st-in" title="Unfold" onClick={() => { revealRow(r.id, true); light(); emit(); }}>{insideOf(r, x => groups.get(x.id).filter(l => l.text.trim()).length) || 'Empty'}</button>}
           {!shut && groups.get(r.id).flatMap(Line)}
           {!shut && !groups.get(r.id).length && <button class="btn link st-add" onClick={() => start(r.id)}>What happens?</button>}
@@ -498,7 +501,7 @@ export function PlanView() {
   const shown = () => [...storyGroups().groups.values()].flat().filter(l => l.text.trim());
   useEffect(() => {
     const busy = e => pasting !== null || linking || S.ui.modal || (e.target.closest?.('input, textarea') && !e.target.closest('.pl-page'));
-    const key = e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a' && !busy(e) && shown().length) { e.preventDefault(); setPicked(new Set(shown().map(l => l.id))); } };
+    const key = e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a' && !busy(e) && !e.target.closest?.('.st-syn') && shown().length) { e.preventDefault(); setPicked(new Set(shown().map(l => l.id))); } };
     const copy = e => {
       const el = e.target;
       if (!picked.size || busy(e) || (el.selectionEnd > el.selectionStart) || String(getSelection())) return;
@@ -551,7 +554,7 @@ export function PlanBox({ id }) {
       <span class="pb-path">{[up, arc, ch, sc].filter((r, i, a) => r && a.indexOf(r) === i).map((r, i) => <>{i > 0 && ' › '}<button key={r.id} class="btn link" onClick={() => openWall(r.id)} title={`Show this ${kindOf(r).toLowerCase()} on the wall`}>{rowName(r)}</button></>)}</span>
       {arc?.notes && <small class="muted">{arc.notes}</small>}
       {covers.map(r => <div key={r.id} class="pb-row">
-        {r === covers[0] || r.level === 3 ? <button class={`i-beat ${r.done ? 'done' : ''}`} style={`--pc:${rowColor(r)}`} onClick={() => { S.ui.olview = 'outline'; S.ui.focusRow = { id: r.id }; openDialog('outline'); }} title="Open this row in the outline"><i /><span>{r.text || (r.level === 2 ? 'Chapter row (no plan written)' : 'Empty row')}{r.sum ? <small>{r.sum}</small> : null}</span></button> : null}
+        {r === covers[0] || r.level === 3 ? <button class={`i-beat ${r.done ? 'done' : ''}`} style={`--pc:${rowColor(r)}`} onClick={() => { S.ui.olview = 'outline'; S.ui.focusRow = { id: r.id }; openDialog('outline'); }} title="Open this row in the outline"><i /><span>{r.text || (r.level === 2 ? 'Chapter row (no plan written)' : 'Empty row')}{r.sum && r.link !== id ? <small>{r.sum}</small> : null}</span></button> : null}
         <Ties of={r.id} />
         {groups.get(r.id).filter(l => l.text.trim()).map(l => <div key={l.id}><button class="i-beat pl-ln" onClick={() => openWall(l.id)} title="Show this moment on the wall, with what it is tied to"><Icon n="type" s={14} /><span>{l.text}</span></button><Ties of={l.id} /></div>)}
       </div>)}
