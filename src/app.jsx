@@ -20,7 +20,7 @@ import { fmtNum, fmtHm, fmtClock, fmtDur, fmtTime, dayKey, findMarks, countWords
 import { Corkboard, TrashView, StatsDialog, CompileDialog, SettingsDialog, ProjectsDialog, copyChapterRR, THEMES } from './panels.jsx';
 import { MarkupView, useInk, align, pathOf } from './ink.jsx';
 import { db } from './db.js';
-import { ManuscriptView } from './manuscript.jsx';
+import { ManuscriptView, jumpMenu } from './manuscript.jsx';
 import { CardStacks, GridView, newStacks, newGrid } from './boards.jsx';
 import { checkGrammar } from './lens.js';
 import { syncNow, backupNow, shareProject } from './sync.js';
@@ -1040,6 +1040,7 @@ function TopBar() {
         ]} />
       )}
       <ModeSwitch />
+      {n?.type === 'folder' && S.ui.fview === 'read' && rootOf(S.sel) !== 'trash' && docsUnder(S.sel).length > 1 && <Btn icon="list" title="Jump to a scene or chapter on this page" onClick={jumpMenu} />}
       <Btn icon="book" title="Read the book as pages, like an e-book (no editing)" onClick={() => openReader(S.sel)} />
       <Btn icon="focus" title={S.view === 'markup' && isDoc ? 'Focus mode is for writing. Switch back to Write first.' : 'Focus mode'} disabled={S.view === 'markup' && isDoc} onClick={() => { S.ui.focus = true; emit(); if (S.prefs.typewriter) requestAnimationFrame(() => ed.api?.center?.()); }} />
       </div>

@@ -1,0 +1,32 @@
+// The manuscript view has no list down its side; a button in the top bar opens it.
+import { open, check, failCount } from './lib.mjs';
+const { browser, page, errs } = await open({ viewport: { width: 1400, height: 800 } });
+const ev = (f, x) => page.evaluate(f, x), wait = (ms = 300) => page.waitForTimeout(ms);
+const ids = await ev(() => {
+  const { S, store } = __blot, F = t => store.addNode('manuscript', 'folder', { title: t }), long = Array.from({ length: 30 }, (_, i) => `Paragraph ${i}, with enough words in it to take up a little room on the page.`).join('\n');
+  const a = F('Landfall'), b = F('Harbour'), s = ['Beach', 'Dunes', 'Camp'].map(t => store.addNode(a, 'doc', { title: t, text: long })); store.addNode(b, 'doc', { title: 'Docks', text: long });
+  S.ui.toasts = []; S.ui.fview = 'read'; S.ui.insp = false; store.select(a); return { a, b, s };
+});
+await wait(500);
+const btn = page.locator('.top button[title^="Jump to"]'), top = id => ev(id => { const m = document.querySelector('.ms').getBoundingClientRect(); return Math.round(document.querySelector(`[data-scene="${id}"]`).getBoundingClientRect().top - m.top); }, id);
+const mid = () => ev(() => { const m = document.querySelector('.ms').getBoundingClientRect(), c = document.querySelector('.ms-col').getBoundingClientRect(); return Math.abs((c.left - m.left) - (m.right - c.right)); });
+check('no column of names: the page is in the middle', await page.locator('.ms nav').count() === 0 && await mid() < 20, String(await mid()));
+await page.screenshot({ path: 'test/jump.png' });
+await btn.click(); await wait();
+check('the button lists the scenes', (await page.locator('.menu button').allInnerTexts()).map(t => t.trim()).join() === 'Beach,Dunes,Camp', (await page.locator('.menu button').allInnerTexts()).join());
+check('and marks where you are', (await page.locator('.menu button.on').innerText()).trim() === 'Beach');
+await page.click('.menu button:has-text("Dunes")'); await wait(1200);
+check('a tap goes there', Math.abs(await top(ids.s[1])) < 50, String(await top(ids.s[1])));
+await btn.click(); await wait(); check('the mark follows', (await page.locator('.menu button.on').innerText()).trim() === 'Dunes'); await page.screenshot({ path: 'test/jump-open.png' }); await page.keyboard.press('Escape');
+await ev(() => __blot.store.select('manuscript')); await wait(); await btn.click(); await wait();
+check('the whole book lists its chapters', /Landfall,Harbour/.test((await page.locator('.menu button').allInnerTexts()).map(t => t.trim()).join()), (await page.locator('.menu button').allInnerTexts()).join());
+await page.keyboard.press('Escape'); await ev(() => { __blot.S.ui.fview = 'cork'; __blot.store.emit(); }); await wait(); check('the cards do not have the button', await btn.count() === 0);
+await page.setViewportSize({ width: 412, height: 860 }); await ev(a => { __blot.S.ui.fview = 'read'; __blot.S.ui.binder = false; __blot.store.select(a); }, ids.a); await wait(500);
+check('on a phone every button in the top bar still fits', await ev(() => [...document.querySelectorAll('.top button')].filter(b => b.offsetWidth).every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })) && await btn.isVisible());
+await page.screenshot({ path: 'test/jump-phone.png' });
+await ev(() => { __blot.store.setMode('edit'); }); await wait(400);
+check('while editing, the Editing switch is still whole, and the button is a slide away', await ev(() => { const m = document.querySelector('.top-mid'), e = [...m.querySelectorAll('button')].find(b => /Editing/.test(b.innerText)).getBoundingClientRect(); return e.right <= m.getBoundingClientRect().right + 1 && /auto|scroll/.test(getComputedStyle(m).overflowX); }));
+await btn.click(); await wait(); check('and works there', await page.locator('.menu button').count() === 3); await page.keyboard.press('Escape');
+await page.screenshot({ path: 'test/jump-edit.png' });
+check('no errors', !errs.length, errs.join('; '));
+await browser.close(); console.log(failCount() ? 'FAILED' : 'ALL PASSED'); process.exit(failCount() ? 1 : 0);

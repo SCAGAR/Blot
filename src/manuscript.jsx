@@ -3,7 +3,7 @@
 // written wait in their place with their plan, ready to start.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { S, N, on, emit, select, setText, docsUnder, wcOf, rootOf, openDialog, toast, chaptersIn, chapterName, isPartFolder, hasParts, isChapter } from './store.js';
-import { Icon } from './ui.jsx';
+import { Icon, openMenu } from './ui.jsx';
 import { fmtNum, mdBlocks, inlineHtml, escapeHtml, findMarks } from './util.js';
 import { makeEditor } from './editor.js';
 import { ed, openNote, newNote, markExtra, sceneApi } from './edref.js';
@@ -133,6 +133,17 @@ function Planned({ row, inline, num }) {
   );
 }
 
+// what is on the page, for the "Jump to" button in the top bar
+const places = { list: [], box: null };
+export function jumpMenu(e) {
+  const box = places.box?.current;
+  if (!box) return;
+  const at = id => box.querySelector(`[data-nav="${id}"], [data-scene="${id}"]`), top = box.getBoundingClientRect().top + 60;
+  // one chapter: its scenes; more: the chapters (and arcs)
+  const list = places.list.filter(x => at(x.id)), here = list.filter(x => at(x.id).getBoundingClientRect().top <= top).pop() || list[0];
+  openMenu(e, [{ head: 'Jump to' }, ...list.map(x => ({ label: x.label, dot: x.color, on: x === here, fn: () => at(x.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }))]);
+}
+
 export function ManuscriptView({ id }) {
   const inline = useInline();
   const p = S.p, n = N(id);
@@ -201,15 +212,10 @@ export function ManuscriptView({ id }) {
     };
     walk(id, 1);
   }
-  const jump = nid => inline.box.current?.querySelector(`[data-nav="${nid}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  places.list = nav; places.box = inline.box;
   const planned = nav.filter(x => x.planned).length;
   return (
     <div class="ms" ref={inline.box}>
-      {nav.length > 2 && (
-        <nav class="ms-nav" aria-label="Jump to">
-          {nav.map(x => <button key={x.id} class={`${x.act ? 'act' : ''} ${x.planned ? 'planned' : ''}`} style={x.color ? `--pc:${x.color}` : ''} onClick={() => jump(x.id)}>{x.label}</button>)}
-        </nav>
-      )}
       <div class="ms-col">
         <header class="ms-top">
           <h1>{id === 'manuscript' ? p.name : n.title}</h1>

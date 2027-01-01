@@ -1,6 +1,7 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2027.01.01c';
+export const VERSION = '2027.01.01d';
 export const NEWS = [
+  'The manuscript view uses the whole width: the column of scene names on the left is gone. The list button at the top opens it when you want to jump somewhere, on a phone too, and marks where you are.',
   'Fixed: typing an apostrophe on a phone or tablet keyboard could double the word, as in Aethur’Aethur’s. Blot now waits until the word is finished before it makes the quote curly, and quotes typed that way on a phone come out curly too.',
   'Ctrl+F is now a search first. It looks through the chapter you are in, and Whole book searches every scene and lists them. Replace is one tap away in the same bar, for one match or all, with an Undo.',
   'Search finds straight and curly quotes alike, works from the right-hand scene, the corkboard and focus mode, and starts with the words you have selected.',

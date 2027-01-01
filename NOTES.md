@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/jump.mjs      # the manuscript view: full width, and the Jump to list
 node test/apostrophe.mjs # quotes and dashes typed inside a word an on-screen keyboard has not finished
 node test/find.mjs      # the find bar: chapter, whole book, replace, undo; and the binder's status and progress marks
 node test/wikitip.mjs   # the small card for a wiki name: its size and place, in and out of focus mode
@@ -270,6 +271,10 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2027.01.01d: no side list in the manuscript view
+
+- `.ms-nav` (a 220 px column) is gone. `jumpMenu` (manuscript.jsx) opens the same list as a menu from the top bar. `test/jump.mjs` covers it.
 
 ## 2027.01.01c: the find bar, and the binder's dots
 

@@ -156,7 +156,7 @@ export const SECTIONS = [
     ['p', 'Select a scene, chapter or arc in the binder and press **Space** (or choose **Open in a floating window** in its menu). Drag its title bar to move it and its bottom right corner to resize it. Its split button moves it to the right half. Esc or the back swipe closes it.'],
     ['p', '**Project scratchpad**, just above Trash in the binder, is one page of loose ideas for the whole project. It floats the same way.'],
     ['h', 'A whole chapter at once'],
-    ['p', 'Tap a folder in the binder to see its scenes as **index cards**, or press the book button beside it for the **manuscript view**: all the scenes as one page. Tap any paragraph there to edit it.'],
+    ['p', 'Tap a folder in the binder to see its scenes as **index cards**, or press the book button beside it for the **manuscript view**: all the scenes as one page. Tap any paragraph there to edit it. The list button in the top bar jumps to a scene or chapter.'],
   ]],
   ['plan', 'Plan a story: Story and Wall', [
     ['p', 'Open **Outline** from the binder. Its four pages are looks at one plan: **Story** (write it), **Wall** (see it), **Outline** (the list) and **Cast** (who is where). On a phone it fills the screen; the × or Android’s Back closes it.'],
