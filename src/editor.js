@@ -195,8 +195,16 @@ const gramField = StateField.define({
 
 // ---------- typing helpers ----------
 const smartInput = prefs => (view, from, to, text) => {
-  if (!prefs.smart || text.length !== 1 || !'"\'-.'.includes(text)) return false;
-  const st = view.state, line = st.doc.lineAt(from);
+  if (!prefs.smart || view.compositionStarted) return false; // the keyboard is still building this word: see smartLater
+  const c = smartChange(view.state, from, to, text);
+  if (!c) return false;
+  view.dispatch({ changes: c, selection: { anchor: c.from + c.insert.length }, userEvent: 'input.type' });
+  return true;
+};
+// what a typed quote, dash or dot becomes, or null
+function smartChange(st, from, to, text) {
+  if (text.length !== 1 || !'"\'-.'.includes(text)) return null;
+  const line = st.doc.lineAt(from);
   const before = st.sliceDoc(Math.max(line.from, from - 2), from);
   const prev = before.slice(-1);
   let ins = null, start = from;
@@ -205,10 +213,33 @@ const smartInput = prefs => (view, from, to, text) => {
   else if (text === "'") ins = opens ? '‘' : '’';
   else if (text === '-' && prev === '-' && !/^-+$/.test(st.sliceDoc(line.from, from))) { ins = '—'; start = from - 1; }
   else if (text === '.' && before === '..') { ins = '…'; start = from - 2; }
-  if (!ins) return false;
-  view.dispatch({ changes: { from: start, to, insert: ins }, selection: { anchor: start + ins.length }, userEvent: 'input.type' });
-  return true;
-};
+  return ins ? { from: start, to, insert: ins } : null;
+}
+// An on-screen keyboard keeps the word you are typing to itself until it is finished ("Aethur'" and then "Aethur's").
+// Changing a character inside it made the keyboard lose its place and type the whole word again: Aethur’Aethur's.
+// So what was typed that way is remembered, and its quotes and dashes are changed once the keyboard lets go of it.
+const smartLater = prefs => ViewPlugin.fromClass(class {
+  constructor(view) { this.view = view; this.at = null; this.t = 0; }
+  update(u) {
+    if (!u.docChanged) return;
+    if (this.at) { const from = u.changes.mapPos(this.at.from, -1), to = u.changes.mapPos(this.at.to, 1); this.at = to > from ? { from, to } : null; }
+    if (!prefs.smart || !u.view.compositionStarted || !u.transactions.some(t => t.isUserEvent('input'))) return;
+    u.changes.iterChangedRanges((fa, ta, from, to) => { if (to > from) this.at = this.at ? { from: Math.min(this.at.from, from), to: Math.max(this.at.to, to) } : { from, to }; });
+    if (this.at) this.later(250); // Chrome on Android does not tell the page when a word is finished, so look again
+  }
+  later(ms = 30) { clearTimeout(this.t); this.t = setTimeout(() => this.settle(), ms); }
+  settle() {
+    const { view, at } = this;
+    if (!at) return;
+    if (view.compositionStarted) return this.later(250); // still at it, or on to the next word already
+    this.at = null;
+    for (let i = Math.min(at.to, view.state.doc.length) - 1; i >= at.from; i--) { // from the end, so what is before stays in place
+      const c = smartChange(view.state, i, i + 1, view.state.sliceDoc(i, i + 1));
+      if (c) { view.dispatch({ changes: c, userEvent: 'input.type' }); i = Math.min(i, c.from); }
+    }
+  }
+  destroy() { clearTimeout(this.t); }
+}, { eventHandlers: { compositionend() { this.later(); } } });
 
 function segments(st, sel) {
   const out = [];
@@ -526,7 +557,7 @@ export function makeEditor(parent, cb, prefs) {
     // the name suggestions live on the page itself, so side panels and narrow panes never clip them
     tooltips({ parent: document.body, position: 'fixed' }),
     autocompletion({ override: [wikiSource(cb)], icons: false, activateOnTyping: true }),
-    EditorView.inputHandler.of(smartInput(prefs)),
+    EditorView.inputHandler.of(smartInput(prefs)), smartLater(prefs),
     keymap.of([
       { key: 'Mod-b', run: v => toggleWrap(v, '**') },
       { key: 'Mod-i', run: v => toggleWrap(v, '*') },

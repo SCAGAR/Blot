@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/apostrophe.mjs # quotes and dashes typed inside a word an on-screen keyboard has not finished
 node test/find.mjs      # the find bar: chapter, whole book, replace, undo; and the binder's status and progress marks
 node test/wikitip.mjs   # the small card for a wiki name: its size and place, in and out of focus mode
 node test/synopsis.mjs  # the synopsis under each heading on the Story page
@@ -276,6 +277,7 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `findRx`, `matchesIn` and `swapIn` (util.js) are shared with “Find and replace everywhere”. They treat straight and curly quotes as the same, skip Blot's codes, and correct a note's `{N}` when words under it change length.
 - Binder rows always show the status dot. `.r-prog` (a ring) and `.r-done` (a tick) are the edit pass. `passTouch` only counts the cursor while the text has the focus.
 - `test/find.mjs` covers it.
+- The doubled word (Aethur’Aethur's): `smartInput` changed the quote while the on-screen keyboard was still composing the word, so the keyboard put the whole word in again. It now does nothing while composing; `smartLater` remembers what was typed and changes it once composing is over. Chrome on Android uses EditContext, which sends the page no `compositionend`, so it also looks again every 250 ms while something waits. `test/apostrophe.mjs` covers both kinds.
 
 ## 2027.01.01b: the wiki card is a card again
 
