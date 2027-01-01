@@ -1,6 +1,6 @@
 // Story tools: the wiki (who and what appears where), the outline, version compare, project-wide replace.
 import { S, N, addNode, docsUnder, chapterOf, addSnap, setText, touch, rootOf, on, structHooks, moved, chaptersIn, isChapter, chapterName, partsAbove, isPartFolder } from './store.js';
-import { uid } from './util.js';
+import { uid, findRx, matchesIn, swapIn } from './util.js';
 
 // ---------- wiki: any note with a "kind" is an entry; its text is the article ----------
 export const KINDS = ['Character', 'Place', 'Faction', 'Item', 'Creature', 'Magic', 'Term', 'Event'];
@@ -648,16 +648,16 @@ export function diffText(oldT, newT) {
 // ---------- find and replace across the project ----------
 export function findAll(q, { matchCase, whole, everywhere }) {
   if (!q) return { rx: null, hits: [], total: 0 };
-  const rx = new RegExp((whole ? '(?<![\\p{L}\\p{N}])' : '') + esc(q) + (whole ? '(?![\\p{L}\\p{N}])' : ''), 'gu' + (matchCase ? '' : 'i'));
+  const rx = findRx(q, { matchCase, whole });
   const hits = [];
   let total = 0;
   for (const id of [...docsUnder('manuscript'), ...(everywhere ? docsUnder('notes') : [])]) {
     const t = S.texts[id] || '';
-    const ms = [...t.matchAll(rx)];
+    const ms = matchesIn(t, rx);
     if (!ms.length) continue;
     total += ms.length;
-    const at = ms[0].index, a = Math.max(0, at - 30);
-    hits.push({ id, n: ms.length, from: at, to: at + ms[0][0].length, snip: (a ? '…' : '') + t.slice(a, at + ms[0][0].length + 50).replace(/\n/g, ' ') });
+    const at = ms[0].from, a = Math.max(0, at - 30);
+    hits.push({ id, n: ms.length, from: at, to: ms[0].to, snip: (a ? '…' : '') + t.slice(a, ms[0].to + 50).replace(/\n/g, ' ') });
   }
   return { rx, hits, total };
 }
@@ -665,7 +665,7 @@ export async function replaceAll(found, withText) {
   for (const h of found.hits) {
     const t = S.texts[h.id] || '';
     await addSnap(h.id, t, 'Before replace all');
-    setText(h.id, t.replace(found.rx, () => withText), 'tool');
+    setText(h.id, swapIn(t, matchesIn(t, found.rx), withText), 'tool');
   }
 }
 structHooks.push(reconcile, cleanAlts, oneSynopsis);

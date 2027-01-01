@@ -27,6 +27,7 @@ import { syncNow, backupNow, shareProject } from './sync.js';
 import { pickAndImportFiles, pickAndImportFolder } from './convert.js';
 import { OutlinePanel } from './outline.jsx';
 import { OutlineDialog, WikiDialog, WikiTab, WikiCard, openWikiPage, ReplaceDialog, DiffView, PopOut, WikiListsEditor } from './story.jsx';
+import { FindBar, openFind, closeFind } from './find.jsx';
 import { PlanBox } from './plan.jsx';
 import { Reader, openReader } from './reader.jsx';
 import { runTidy, tidyCount, scopeIds } from './tidy.js';
@@ -262,7 +263,7 @@ function Binder() {
           const prog = S.mode === 'edit' && n.type === 'doc' && rootOf(id) === 'manuscript' ? sceneProgress(id) : null;
           const pt = n.parent === 'manuscript' && p.rows.length > 0 && !p.followOutline ? partById(chapterPart(id)) : null;
           const wc = id === 'trash' ? String(n.children.length || '') : n.type === 'cards' || n.type === 'grid' ? '' : fmtNum(wcOf(id));
-          const r = { id, depth, open, sel: S.sel === id, edit: renaming === id, lab: lab ? lab.color : '', stat: stat && prog === null ? stat.color + '\u0001' + stat.name : '', prog, part: pt ? actColor(pt) + '\u0001' + pt.text : '', wc };
+          const r = { id, depth, open, sel: S.sel === id, edit: renaming === id, lab: lab ? lab.color : '', stat: stat ? stat.color + '\u0001' + stat.name : '', prog, part: pt ? actColor(pt) + '\u0001' + pt.text : '', wc };
           r.picked = multi.includes(id); r.mode = !!S.ui.selMode;
           const sig = [p.id, n.type, n.title, n.tier || '', n.alt ? 1 : 0, n.kind ? 1 : 0, depth, open, r.sel, r.edit, r.lab, r.stat, prog, r.part, wc, r.picked, r.mode].join('\u0002');
           return <BRow key={id} sig={sig} r={r} H={H} />;
@@ -313,8 +314,9 @@ class BRow extends Component {
           : <span class="r-title">{n.title}</span>}
         {n.type === 'folder' && n.tier && <span class={`r-tier t-${n.tier}`}>{n.tier === 'subarc' ? 'Sub-arc' : n.tier === 'arc' ? 'Arc' : 'Chapter'}</span>}
         {n.type === 'doc' && n.alt && <span class="r-tier t-alt" title="Another version of a scene. It is not part of the book until you make it the active one in the outline.">Alt</span>}
-        {stCol && <span class="r-stat" style={`background:${stCol}`} title={stName} />}
-        {r.prog !== null && <span class={`r-prog ${r.prog >= 1 ? 'full' : ''}`} style={`--v:${r.prog}`} title={`${Math.round(r.prog * 100)}% edited`} />}
+        {stCol && <span class="r-stat" style={`background:${stCol}`} title={`Status: ${stName}`} />}
+        {r.prog > 0 && r.prog < 1 && <span class="r-prog" style={`--v:${r.prog}`} title={`${Math.round(r.prog * 100)}% read through in this edit pass`} />}
+        {r.prog >= 1 && <span class="r-done" title="Read through to the end in this edit pass"><Icon n="check" s={14} /></span>}
         <span class="r-wc">{r.wc}</span>
         {r.sel && <button class="r-more no-drag" aria-label="More actions" onClick={e => H.menu(e, N(id))}><Icon n="more" s={16} /></button>}
       </div>
@@ -439,7 +441,7 @@ function EditorPane({ id, hidden }) {
       onCursor(sel) {
         if (!ed.id) return;
         if (pointerKind() === 'touch') { const k = sel.empty ? '' : sel.from + ':' + sel.to; if (k !== lastTouchSel) { lastTouchSel = k; emit(); } }
-        if (S.mode === 'edit') passTouch(ed.id, sel.head);
+        if (S.mode === 'edit' && ed.api?.hasFocus()) passTouch(ed.id, sel.head); // a search going by does not count as having edited up to there
         const hit = S.prefs.wikiMarks !== false && mentionsIn(ed.id).find(h => h.from <= sel.head && sel.head <= h.to);
         if ((hit ? hit.id : null) !== (S.ui.wikiAt || null)) { S.ui.wikiAt = hit ? hit.id : null; emit(); }
         const sp = lensInfo.spell.find(m => m.from <= sel.head && sel.head <= m.to && ed.api.text().slice(m.from, m.to) === m.word);
@@ -502,7 +504,7 @@ function EditorPane({ id, hidden }) {
         <i class="sep" />
         <Btn keep icon="undo" title="Undo" onClick={a(x => x.undo())} />
         <Btn keep icon="redo" title="Redo" onClick={a(x => x.redo())} />
-        {!plain && <Btn icon="search" title="Find and replace (Ctrl+F)" onClick={a(x => x.find())} />}
+        <Btn icon="search" title="Find in this chapter or the whole book (Ctrl+F)" active={!!S.ui.find} onClick={() => (S.ui.find ? closeFind() : openFind())} />
         <Btn keep cls="fmt-wide" icon="sliders" title="Tidy: remove empty lines between paragraphs, fix double spaces" cap="Tidy" onClick={e => tidyMenu(e, id)} />
         <Btn keep icon="page" title="Page: margins, width and spacing" cap="Page" active={!!S.ui.pageAt} onClick={e => { const b = e.currentTarget.getBoundingClientRect(); S.ui.pageAt = S.ui.pageAt ? null : { x: b.left + b.width / 2, y: b.bottom + 6 }; emit(); }} />
         {!plain && <Btn keep icon="eye" title="Prose lens" active={S.prefs.lensOn} onClick={() => toggleLens()} />}
@@ -709,18 +711,20 @@ function SidePane({ mainId }) {
       onWiki: (name, r, isId, hover) => showCard(name, r, isId, hover),
     }, S.prefs);
     a.id = null;
-    api.current = a;
+    api.current = ed.side = a;
     const follow = x => { if (x === a.id && a.text() !== (S.texts[x] ?? '')) { a.setText(S.texts[x] ?? ''); marks(); } };
     const off = on('text-external', follow), off1 = on('text', follow);
     const off2 = on('struct', () => marks());
     const off3 = on('spell-ready', () => marks());
-    return () => { off(); off1(); off2(); off3(); a.destroy(); api.current = null; };
+    return () => { off(); off1(); off2(); off3(); a.destroy(); api.current = ed.side = ed.sidePending = null; };
   }, []);
   useEffect(() => {
     const a = api.current;
     if (!a) return;
     const want = sid && !same ? sid : null;
     if (a.id !== want) { a.id = want; a.open(want || '', want ? S.texts[want] ?? '' : ''); markExtra(a, want); }
+    const pg = ed.sidePending;
+    if (pg) { ed.sidePending = null; if (pg.id === want) setTimeout(() => { if (a.id === want && !a.gone) a.goto(pg.from, pg.to, pg.focus); }, 40); }
   });
   const label = d => { const ch = chapterOf(d); return ch && ch !== d ? `${chapterName(ch)} › ${N(d).title}` : N(d).title; };
   const fdocs = fid ? docsUnder(fid) : [];
@@ -1665,6 +1669,7 @@ function closeTop() {
   else if (u.wedit) u.wedit = null;
   else if (u.dialog) u.dialog = null;
   else if (u.pop) u.pop = null;
+  else if (u.find) { closeFind(); return true; }
   else if (u.focus) u.focus = false;
   else if (narrow() && (u.binder || u.insp)) { u.binder = false; u.insp = false; }
   else return false;
@@ -1684,6 +1689,11 @@ export function App() {
     const key = e => {
       const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (mod && !e.shiftKey && (k === 'p' || k === 'k')) { e.preventDefault(); S.ui.palette = true; emit(); }
+      else if ((mod && !e.altKey && (k === 'f' || k === 'g') && !(k === 'f' && e.shiftKey)) || e.key === 'F3') {
+        if (S.ui.dialog || S.ui.palette || S.ui.modal || S.ui.read || !N(S.sel)) return;
+        e.preventDefault();
+        if (k === 'f' || !S.ui.find) openFind(); else S.ui.find.step?.(e.shiftKey ? -1 : 1);
+      }
       else if (mod && e.key === '\\') { e.preventDefault(); S.ui.binder = !S.ui.binder; emit(); }
       else if (mod && e.shiftKey && k === 'e') { e.preventDefault(); setMode(S.mode === 'edit' ? 'write' : 'edit'); }
       else if (mod && e.altKey && k === 'n') { e.preventDefault(); addNear('doc'); }
@@ -1692,7 +1702,7 @@ export function App() {
         if (n && rootOf(S.sel) !== 'trash' && (n.type === 'doc' || n.type === 'folder') && !isRoot(S.sel)) { e.preventDefault(); S.ui.pop = S.ui.pop === S.sel ? null : S.sel; emit(); }
       }
       // the editor uses Esc to drop a selection; in focus mode one press leaves all the same
-      else if (e.key === 'Escape' && (!e.defaultPrevented || escFocus) && !document.querySelector('.cm-search')) closeTop();
+      else if (e.key === 'Escape' && (!e.defaultPrevented || escFocus || (S.ui.find && e.target.closest?.('.cm-content') && !document.querySelector('.cm-tooltip-autocomplete')))) closeTop();
     };
     window.addEventListener('keydown', key);
     // turning the tablet to portrait: tuck the side panels away so the page is never buried
@@ -1745,6 +1755,7 @@ export function App() {
       {S.ui.insp && !S.ui.focus && N(S.sel) && <Resizer side="insp" />}
       <main class="main">
         <TopBar />
+        <Guard name="find" onReset={() => { S.ui.find = null; emit(); }}><FindBar /></Guard>
         <section class={`stage v-${view} ${S.view === 'side' && view !== 'side' ? 'split' : ''}`} style={S.prefs.sw ? `--sw:${S.prefs.sw}%` : ''}>
           <Guard name="view" key={'g' + S.sel}>
             {n?.type === 'folder' && (S.sel === 'trash' ? <TrashView /> : S.ui.fview === 'read' && rootOf(S.sel) !== 'trash' ? <ManuscriptView id={S.sel} key={S.sel} /> : <Corkboard id={S.sel} />)}

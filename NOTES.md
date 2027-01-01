@@ -26,6 +26,7 @@ node test/q.mjs         # outline undo and redo, including a trashed chapter and
 node test/r.mjs         # wiki pictures: moved out of old project files, synced as _blot/images.json, carried in backups
 node test/s.mjs         # second scene and manuscript view: spelling and wiki underlines, notes that open and clear
 node test/t.mjs         # the one-time "Blot is updated" notice and What's new
+node test/find.mjs      # the find bar: chapter, whole book, replace, undo; and the binder's status and progress marks
 node test/wikitip.mjs   # the small card for a wiki name: its size and place, in and out of focus mode
 node test/synopsis.mjs  # the synopsis under each heading on the Story page
 node test/fold.mjs      # folding arcs, sub-arcs, chapters and scenes on the Story page and in the outline
@@ -268,6 +269,13 @@ Learned from real projects made by Scrivener 3.2 to 3.4 on the Mac (Scrivomatic'
 - `dueCount` in release.jsx puts the dot on the binder's Release button. Patreon dates count only while Patreon is in use.
 - `prefs.pomoRun.held` marks an editing session that a pomodoro break paused. Starting the next round resumes only that one, never a session the user paused.
 - `BarChart` draws a narrower picture on phones instead of shrinking the wide one.
+
+## 2027.01.01c: the find bar, and the binder's dots
+
+- `src/find.jsx` replaces CodeMirror's search panel (Ctrl+F, F3, Ctrl+G and the toolbar button). It searches `S.texts` of the chapter (or folder, or page) or the whole book, and moves with `gotoDoc(id, from, to, focus)`, or `ed.side` for the right-hand half. `setFind` in editor.js only colours the matches.
+- `findRx`, `matchesIn` and `swapIn` (util.js) are shared with “Find and replace everywhere”. They treat straight and curly quotes as the same, skip Blot's codes, and correct a note's `{N}` when words under it change length.
+- Binder rows always show the status dot. `.r-prog` (a ring) and `.r-done` (a tick) are the edit pass. `passTouch` only counts the cursor while the text has the focus.
+- `test/find.mjs` covers it.
 
 ## 2027.01.01b: the wiki card is a card again
 

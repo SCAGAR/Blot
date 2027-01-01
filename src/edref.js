@@ -7,12 +7,12 @@ import { misspellings, spellReady, loadSpell, inDictionary } from './spell.js';
 import { on, touch } from './store.js';
 import { addWords, ignoreWord } from './spell.js';
 
-export const ed = { api: null, id: null, pending: null };
+export const ed = { api: null, id: null, pending: null, side: null, sidePending: null };
 
-export function gotoDoc(id, from, to) {
+export function gotoDoc(id, from, to, focus = true) {
   if (S.view === 'markup') S.view = 'edit';
-  if (ed.id === id && ed.api && S.sel === id) { ed.api.goto(from, to); return; }
-  ed.pending = { id, from, to };
+  if (ed.id === id && ed.api && S.sel === id) { ed.api.goto(from, to, focus); return; }
+  ed.pending = { id, from, to, focus };
   select(id);
 }
 

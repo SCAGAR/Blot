@@ -136,8 +136,8 @@ textarea.field { resize: vertical; line-height: 1.5; display: block; }
 .r-edit { flex: 1; min-width: 0; border: 1px solid var(--acc); border-radius: 4px; background: var(--paper); padding: 2px 6px; }
 .r-wc { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .r-stat { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.r-prog { width: 13px; height: 13px; border-radius: 50%; flex: none; background: conic-gradient(var(--acc) calc(var(--v) * 360deg), var(--line) 0); }
-.r-prog.full { background: var(--ok); }
+.r-prog { width: 12px; height: 12px; border-radius: 50%; flex: none; background: conic-gradient(var(--mut) calc(var(--v) * 360deg), var(--line) 0); -webkit-mask: radial-gradient(closest-side, transparent 55%, #000 60%); mask: radial-gradient(closest-side, transparent 55%, #000 60%); }
+.r-done { display: grid; color: var(--mut); flex: none; margin: 0 -1px; }
 .r-more { border: 0; background: none; padding: 2px; display: grid; color: var(--mut); cursor: pointer; border-radius: 4px; }
 .drop-before::before, .drop-after::after { content: ''; position: absolute; left: calc(4px + var(--d, 0) * 15px); right: 2px; height: 2px; border-radius: 1px; background: var(--acc); pointer-events: none; }
 .drop-before::before { top: -1px; } .drop-after::after { bottom: -1px; }
@@ -201,14 +201,17 @@ textarea.field { resize: vertical; line-height: 1.5; display: block; }
 .gram-style { text-decoration-color: var(--warn); }
 .ed-host .cm-panels { background: var(--side); color: var(--ink); border-color: var(--line); font: 13px var(--sans); }
 .ed-host .cm-panels-top { border-bottom: 1px solid var(--line); }
-.ed-host .cm-search { padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.ed-host .cm-search br { display: none; }
-.ed-host .cm-search label { display: inline-flex; align-items: center; gap: 4px; color: var(--mut); }
 .ed-host .cm-textfield { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); padding: 5px 8px; font: inherit; }
 .ed-host .cm-button { border: 0; border-radius: 6px; background: var(--field); background-image: none; color: var(--ink); padding: 5px 10px; font: inherit; cursor: pointer; }
-.ed-host .cm-search [name=close] { font-size: 20px; color: var(--mut); cursor: pointer; background: none; border: 0; }
-.cm-searchMatch { background: color-mix(in srgb, var(--acc) 22%, transparent); }
-.cm-searchMatch-selected { background: color-mix(in srgb, var(--acc) 48%, transparent); }
+/* the find bar */
+.find-bar { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: var(--side); border-bottom: 1px solid var(--line); font: 13px var(--sans); }
+.find-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .find-row .field { flex: 1 1 150px; min-width: 0; max-width: 420px; }
+.find-row .btn:has(.wide) { gap: .28em; }
+@media (max-width: 600px) { .find-bar { padding: 6px 8px; } .find-row .wide { display: none; } .find-row .btn:has(.wide) > :last-child { text-transform: capitalize; } .find-row .seg button, .find-row .btn:not(.btn-ico) { padding-left: 7px; padding-right: 7px; } }
+.find-n { min-width: 74px; text-align: center; color: var(--mut); white-space: nowrap; }
+.find-list { max-height: min(28dvh, 210px); border-top: 1px solid var(--line); padding-top: 4px; } .find-list span b { color: var(--ink); }
+.app.focus .find-bar { padding-top: 48px; }
+.find-hit { background: color-mix(in srgb, var(--acc) 24%, transparent); border-radius: 2px; } .find-hit.on { background: color-mix(in srgb, var(--acc) 55%, transparent); outline: 2px solid var(--acc); }
 .plain-editor { width: 100%; height: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: var(--ed-size)/var(--ed-lh) var(--ed-font); padding: 44px max(var(--ed-side), calc((100% - var(--ed-width)) / 2)) 40vh; }
 
 .note-pop { position: fixed; z-index: 45; width: min(340px, calc(100vw - 20px)); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 10px; }

@@ -133,9 +133,10 @@ export const SECTIONS = [
   ]],
   ['find', 'Find, replace and go back', [
     ['ul', [
-      '**Ctrl+F** finds and replaces in the open scene.',
+      '**Ctrl+F** (or the magnifying glass above the text) finds words in this chapter. **Whole book** searches every scene and lists them. Enter goes to the next one, Shift+Enter back, Esc closes.',
+      'To change what you find, tap **Replace** in that bar. **Replace all** keeps to this chapter unless Whole book is on, and has an Undo.',
       '**Search** in the binder (Ctrl+P) jumps to a scene by name, or searches the text of every scene.',
-      '**Find and replace everywhere…** is at the foot of that search box. Each scene is saved to its History first.',
+      '**Find and replace everywhere…** is at the foot of that search box, and can include Notes and the wiki. Each scene is saved to its History first.',
     ]],
     ['h', 'Earlier versions'],
     ['p', 'The inspector’s **History** tab keeps versions of each scene. Blot saves one before you start changing a scene, and **Save a version now** adds your own. Open one to see what changed since, or restore it. Restoring keeps your present text in History too.'],
@@ -227,6 +228,7 @@ export const SECTIONS = [
     ['ol', [
       'Tap **Editing** at the top (or Ctrl+Shift+E). The timer starts.',
       'Work through your scenes. A scene counts up to the furthest point you reached.',
+      'In the binder, a small ring shows how far you are in a scene, and a tick means you reached its end. The coloured dot is its **status**, which only you change.',
       'Tap **Done, choose next** when a scene is finished. The binder opens so you can choose the next one.',
       'Tap the **tick** beside the timer to finish the session and see its summary.',
     ]],
@@ -306,7 +308,7 @@ export const SECTIONS = [
     ['keys', [
       ['Ctrl+B, Ctrl+I', 'Bold, italic'], ['Ctrl+H', 'Highlight'], ['Ctrl+M', 'Add a note'],
       ['Shift+Enter', 'New line in the same paragraph'], ['Ctrl+Shift+Enter', 'Start the next scene here'],
-      ['Ctrl+F', 'Find and replace in this scene'], ['Ctrl+Z', 'Undo'], ['[[', 'Link a wiki name'],
+      ['Ctrl+F', 'Find in this chapter or the whole book'], ['Ctrl+Z', 'Undo'], ['[[', 'Link a wiki name'],
     ]],
     ['h', 'Anywhere'],
     ['keys', [

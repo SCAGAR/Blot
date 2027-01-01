@@ -309,3 +309,34 @@ export async function saveBlob(blob, filename) {
 }
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- find and replace ----------
+// Straight and curly quotes find each other. Blot's own codes (a note's length and links, colours, a picture's file)
+// are never part of a match.
+const QUOTES = [[/['‘’]/g, "['‘’]"], [/["“”]/g, '["“”]']];
+export function findRx(q, { matchCase, whole } = {}) {
+  if (!q) return null;
+  let s = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const [a, b] of QUOTES) s = s.replace(a, b);
+  return new RegExp((whole ? '(?<![\\p{L}\\p{N}])' : '') + s + (whole ? '(?![\\p{L}\\p{N}])' : ''), 'gu' + (matchCase ? '' : 'i'));
+}
+const RX_CODE = /%%(?:\{\d+\})?(?:\{>[\w,-]+\})?|==(?:\{[rgbyp]\})?|<\/?span[^>\n]*>|!\[[^\]\n]*\]\([^)\n]*\)/g;
+export function matchesIn(text, rx) {
+  if (!rx) return [];
+  const hits = [...text.matchAll(rx)].filter(m => m[0]).map(m => ({ from: m.index, to: m.index + m[0].length }));
+  if (!hits.length) return hits;
+  const codes = [...text.matchAll(RX_CODE)].map(m => [m.index, m.index + m[0].length]);
+  let k = 0;
+  return hits.filter(h => { while (k < codes.length && codes[k][1] <= h.from) k++; return k >= codes.length || codes[k][0] >= h.to; });
+}
+// the text with those matches replaced; a note made on selected words still covers them when their length changes
+export function swapIn(text, hits, w) {
+  const edits = hits.map(h => ({ ...h, w }));
+  for (const m of text.matchAll(/%%\{(\d+)\}/g)) {
+    const grow = hits.reduce((n, h) => n + (h.from >= m.index - +m[1] && h.to <= m.index ? w.length - (h.to - h.from) : 0), 0);
+    if (grow) edits.push({ from: m.index + 3, to: m.index + 3 + m[1].length, w: String(Math.max(0, +m[1] + grow)) });
+  }
+  let out = '', at = 0;
+  for (const e of edits.sort((a, b) => a.from - b.from)) { out += text.slice(at, e.from) + e.w; at = e.to; }
+  return out + text.slice(at);
+}

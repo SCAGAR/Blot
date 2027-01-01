@@ -4,8 +4,8 @@ import { EditorState, StateField, StateEffect, Annotation, Transaction } from '@
 import { EditorView, ViewPlugin, Decoration, WidgetType, keymap, placeholder, highlightActiveLine, layer, tooltips } from '@codemirror/view';
 import { autocompletion } from '@codemirror/autocomplete';
 import { history, historyKeymap, defaultKeymap, undo, redo } from '@codemirror/commands';
-import { search, searchKeymap, openSearchPanel } from '@codemirror/search';
-import { findMarks, noteParts, TC_HEX, TC_KEY, softEnd, RX_LINK, RX_PIC, picOf } from './util.js';
+import { searchKeymap } from '@codemirror/search';
+import { findMarks, matchesIn, noteParts, TC_HEX, TC_KEY, softEnd, RX_LINK, RX_PIC, picOf } from './util.js';
 
 const external = Annotation.define();
 
@@ -163,6 +163,19 @@ const lensField = StateField.define({
     return v;
   },
   provide: f => EditorView.decorations.from(f),
+});
+// what the find bar is looking for, coloured everywhere in the scene, and the match it is on
+const setFindFx = StateEffect.define();
+const findMark = Decoration.mark({ class: 'find-hit' }), findOn = Decoration.mark({ class: 'find-hit on' });
+const findField = StateField.define({
+  create: () => ({ rx: null, cur: null, set: Decoration.none }),
+  update(v, tr) {
+    for (const e of tr.effects) if (e.is(setFindFx)) v = { ...e.value, set: null };
+    if (v.set && !(tr.docChanged && v.rx)) return v;
+    const hits = v.rx ? matchesIn(tr.newDoc.toString(), v.rx) : [];
+    return { ...v, set: hits.length ? Decoration.set(hits.map(h => (h.from === v.cur?.from ? findOn : findMark).range(h.from, h.to))) : Decoration.none };
+  },
+  provide: f => EditorView.decorations.from(f, v => v.set),
 });
 const setGramFx = StateEffect.define();
 const gramField = StateField.define({
@@ -506,7 +519,7 @@ const wikiSource = cb => ctx => {
 export function makeEditor(parent, cb, prefs) {
   const tw = typewriter(() => !!cb.typewriter?.());
   const extensions = [
-    history(), EditorView.lineWrapping, highlightActiveLine(), search({ top: true }),
+    history(), EditorView.lineWrapping, highlightActiveLine(), findField,
     EditorView.contentAttributes.of({ spellcheck: 'true', autocapitalize: 'sentences', autocorrect: 'on', 'aria-label': 'Scene text' }),
     placeholder('Start writing…'),
     markPlugin, atomic, lensField, gramField, noteRefField, tw, caretGuard(() => !!cb.typewriter?.()), inkField, inkLayer,
@@ -522,7 +535,8 @@ export function makeEditor(parent, cb, prefs) {
       { key: 'Mod-m', run: () => { cb.onNoteCmd?.(); return true; }, preventDefault: true },
       { key: 'Mod-n', run: () => { cb.onNoteCmd?.(); return true; }, preventDefault: true },
       { key: 'Mod-Shift-Enter', run: () => { cb.onSceneBreak?.(); return true; }, preventDefault: true },
-      ...softKeys, ...searchKeymap, ...historyKeymap, ...defaultKeymap,
+      ...softKeys, ...searchKeymap.filter(k => !/^(Mod-f|F3|Mod-g|Escape)$/.test(k.key)), // the find bar (find.jsx) has those
+       ...historyKeymap, ...defaultKeymap,
     ]),
     EditorView.updateListener.of(u => {
       const ext = u.transactions.some(t => t.annotation(external));
@@ -560,7 +574,7 @@ export function makeEditor(parent, cb, prefs) {
   const mk = text => EditorState.create({ doc: text, extensions });
   const view = new EditorView({ state: mk(''), parent, dispatchTransactions: (trs, v) => { checkComposing(v); v.update(trs); } });
   const cache = new Map();
-  let cur = null;
+  let cur = null, finding = { rx: null, cur: null };
 
   const api = {
     view, plain: false,
@@ -571,6 +585,8 @@ export function makeEditor(parent, cb, prefs) {
       const st = cache.get(id);
       view.setState(st && st.doc.toString() === text ? st : mk(text));
       checkComposing(view, true);
+      finding.cur = null;
+      view.dispatch({ effects: setFindFx.of({ ...finding }) }); // a scene kept from before may still hold an old search
       view.scrollDOM.scrollTop = 0;
       const head = view.state.selection.main.head;
       if (head > 0) view.dispatch({ effects: EditorView.scrollIntoView(head, { y: 'center' }) });
@@ -599,7 +615,11 @@ export function makeEditor(parent, cb, prefs) {
     resolve: from => resolveMark(view, from),
     undo: () => undo(view),
     redo: () => redo(view),
-    find: () => openSearchPanel(view),
+    setFind(rx, at) {
+      if (finding.rx === rx && finding.cur?.from === at?.from) return;
+      finding = { rx, cur: at && { from: at.from } };
+      view.dispatch({ effects: setFindFx.of({ ...finding }) });
+    },
     goto(from, to, focus = true) {
       from = Math.min(from, view.state.doc.length);
       to = Math.min(to ?? from, view.state.doc.length);
@@ -678,8 +698,7 @@ export function makePlain(parent, cb) {
     },
     resolve(from) { const m = findMarks(ta.value).find(x => x.from === from); if (m) edit(m.from, m.to, m.hl ?? ''); },
     undo: () => document.execCommand('undo'), redo: () => document.execCommand('redo'),
-    find() {},
-    goto(from, to, focus = true) { if (focus) ta.focus(); ta.setSelectionRange(from, to ?? from); },
+    goto(from, to, focus = true) { if (focus) ta.focus(); ta.setSelectionRange(from, to ?? from); if (!focus) ta.scrollTop = ta.scrollHeight * from / (ta.value.length || 1) - ta.clientHeight / 2; },
     coords: () => { const r = ta.getBoundingClientRect(); return { left: r.left + 40, right: r.left + 40, top: r.top + 60, bottom: r.top + 80 }; },
     replace: edit,
     setLens() {}, setGrammar() {}, grammar: () => [], noteRef() {},

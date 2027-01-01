@@ -1,6 +1,10 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2027.01.01b';
+export const VERSION = '2027.01.01c';
 export const NEWS = [
+  'Ctrl+F is now a search first. It looks through the chapter you are in, and Whole book searches every scene and lists them. Replace is one tap away in the same bar, for one match or all, with an Undo.',
+  'Search finds straight and curly quotes alike, works from the right-hand scene, the corkboard and focus mode, and starts with the words you have selected.',
+  'In Editing mode the dot beside a scene now always shows its status. How far you have read is its own mark: a small ring, then a tick. Before, a green “read to the end” dot hid the status you had set.',
+  'Replacing words no longer shifts a note off the words it was made on, and searching no longer counts as having edited up to what it found.',
   'Fixed: tapping a wiki name in your text pushed the page aside, and in focus mode replaced it with a thin strip of letters. The small card shows beside the name again, and Esc closes just the card, not focus mode with it.',
   'Write a synopsis under any arc, sub-arc, chapter or scene on the Story page: a sentence or two, right below the name. It stays in view when the heading is folded.',
   'A synopsis is now one thing everywhere: the side panel, the corkboard cards, Story, Outline and the Wall all show the same one, and changing it in any of them changes it in all. If you had written two different ones for the same chapter or scene, both are kept, one under the other.',
