@@ -225,7 +225,17 @@ function sentenceSpan(text, at) {
   while (b < text.length && !/[.!?…\n]/.test(text[b])) b++;
   return [a, Math.min(text.length, b + 1)];
 }
-function holdBack(api, ranges) {
+// A keyboard's unfinished word is never redrawn over. (Android can hold a word "unfinished" for as long as the
+// cursor rests in it, so everything else must still be marked.)
+function holdBack(api, all) {
+  let ranges = all;
+  if (api.view?.composing && api.view.hasFocus) {
+    const text = api.text(), at = api.sel().head;
+    let a = at, b = at;
+    while (a > 0 && !/\s/.test(text[a - 1])) a--;
+    while (b < text.length && !/\s/.test(text[b])) b++;
+    ranges = all.filter(r => r.to < a || r.from > b);
+  }
   const wait = (S.prefs.markWait ?? 1.5) * 1000, since = Date.now() - (ed.lastEdit || 0);
   if (!wait || since >= wait) return ranges;
   const text = api.text(), sel = api.sel();
@@ -237,7 +247,6 @@ function holdBack(api, ranges) {
 export function runLens() {
   const api = ed.api;
   if (!api) return;
-  if (api.view?.composing) { lensSoon(); return; } // never redraw marks while the keyboard is mid-word
   const cm = ed.id ? castOf(ed.id) : null;
   const wiki = S.prefs.wikiMarks !== false && ed.id ? mentionsIn(ed.id).map(h => ({ kind: 'wiki', from: h.from, to: h.to, wid: h.id, mention: cm.get(h.id) === 'm' })) : [];
   if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) { lensInfo.spell = misspellings(api.text(), N(ed.id)?.spellIgnore); for (const m of lensInfo.spell) wiki.push({ kind: 'spell', from: m.from, to: m.to, msg: 'Not in the dictionary' }); } } else lensInfo.spell = [];
