@@ -1,6 +1,6 @@
 // The app shell: binder, top bar, editor stage, status bar, inspector.
 import { Component } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { VERSION } from './version.js';
 import {
   S, N, emit, on, toast, ask, openDialog, closeDialog, closeModal, setPref,
@@ -518,9 +518,53 @@ function EditorPane({ id, hidden }) {
         )}
         <Btn keep icon="up" title="Hide this toolbar for more room (right-click the text, or tap the small arrow, to bring it back)" onClick={() => setPref('fmtHide', true)} />
       </div>
-      {S.ui.spellAt && <div class="spell-bar spell-fix" role="toolbar" aria-label="Spelling suggestions">{S.ui.spellAt.sugg.slice(0, 3).map(sg => <button key={sg} class="btn" {...{ onMouseDown: e => e.preventDefault() }} onClick={() => { const m = S.ui.spellAt; S.ui.spellAt = null; ed.api.replace(m.from, m.to, sg); emit(); }}>{sg}</button>)}<button class="btn link" onMouseDown={e => e.preventDefault()} onClick={() => { const w = S.ui.spellAt.word; S.ui.spellAt = null; spellIgnore(ed.id, w); }}>Ignore here</button><button class="btn link" onClick={() => { const m = S.ui.spellAt; S.ui.spellAt = null; addToDictionary(m.word); }}>Add “{S.ui.spellAt.word}”</button></div>}
       <div class="ed-host" ref={host} onContextMenu={e => editorMenu(e, ed.api, ed.id, true)} />
+      <SpellBox api={ed.api} />
       <TouchMenuButton api={ed.api} docId={ed.id} />
+    </div>
+  );
+}
+
+// Spelling fixes float just under the misspelled word. Nothing on the page moves when they appear, so the second
+// tap of a double tap still lands on the same word.
+function SpellBox({ api }) {
+  const ref = useRef();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const v = api?.view;
+    if (!v) return;
+    const f = () => tick(x => x + 1), later = () => setTimeout(f, 0);
+    v.scrollDOM.addEventListener('scroll', f, { passive: true });
+    v.contentDOM.addEventListener('focus', later);
+    v.contentDOM.addEventListener('blur', later);
+    window.addEventListener('resize', f);
+    return () => { v.scrollDOM.removeEventListener('scroll', f); v.contentDOM.removeEventListener('focus', later); v.contentDOM.removeEventListener('blur', later); window.removeEventListener('resize', f); };
+  }, [api]);
+  const m = S.ui.spellAt, touch = pointerKind() === 'touch';
+  // placed once it is on the page and its size is known
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const a = api.coords(m.from), b = api.coords(m.to);
+    const page = api.view ? api.view.scrollDOM.getBoundingClientRect() : el.parentNode.getBoundingClientRect();
+    if (!a || !b || a.bottom < page.top || a.top > page.bottom) { el.style.visibility = 'hidden'; return; }
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const mid = b.top === a.top ? (a.left + b.left) / 2 : a.left;
+    let top = b.bottom + (touch ? 34 : 6); // with a finger, below Android's own cursor handle
+    if (top + h > page.bottom - 4) top = a.top - h - (touch ? 12 : 6);
+    el.style.left = Math.max(page.left + 6, Math.min(page.right - w - 6, mid - w / 2)) + 'px';
+    el.style.top = top + 'px';
+    el.style.visibility = '';
+  });
+  if (!m || (api?.view && !api.view.hasFocus)) return null;
+  const done = () => { S.ui.spellAt = null; };
+  const still = { onPointerDown: e => e.preventDefault(), onMouseDown: e => e.preventDefault() }; // the keyboard stays up
+  return (
+    <div ref={ref} class="spell-box spell-fix" role="toolbar" aria-label="Spelling suggestions">
+      {m.sugg.slice(0, 3).map(sg => <button key={sg} class="btn" {...still} onClick={() => { done(); ed.api.replace(m.from, m.to, sg); emit(); }}>{sg}</button>)}
+      <button class="btn link" {...still} onClick={() => { done(); spellIgnore(ed.id, m.word); }}>Ignore here</button>
+      <button class="btn link" {...still} onClick={() => { done(); addToDictionary(m.word); }}>Add “{m.word}”</button>
+      {touch && <button class="btn spell-more" {...still} aria-label="More for this word" title="More: formatting, colours, a note" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); editorMenu({ clientX: r.left, clientY: r.bottom, preventDefault() {}, shiftKey: false }, api, ed.id, true, true); }}><Icon n="more" s={18} /></button>}
     </div>
   );
 }
@@ -644,7 +688,8 @@ function TouchMenuButton({ api, docId }) {
   }, [api]);
   if (!api?.view || api.plain || pointerKind() !== 'touch' || !api.view.hasFocus) return null;
   const sel = api.sel();
-  if (sel.empty && !S.ui.spellAt && !lensInfo.ranges.some(r => r.from <= sel.head && sel.head <= r.to)) return null;
+  if (S.ui.spellAt) return null; // the spelling box has this button in it
+  if (sel.empty && !lensInfo.ranges.some(r => r.from <= sel.head && sel.head <= r.to)) return null;
   const c = api.view.coordsAtPos(sel.empty ? sel.head : sel.to), box = api.view.scrollDOM.getBoundingClientRect();
   if (!c || c.bottom < box.top || c.bottom > box.bottom - 30) return null;
   const x = Math.max(box.left + 8, Math.min(box.right - 52, c.left - 22)), y = c.bottom + 44; // below Android's own selection handles

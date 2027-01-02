@@ -40,7 +40,7 @@ await wait(300);
 await ev(() => { const v = __blot.ed.api.view; const t = v.state.doc.toString(); const a = t.indexOf('thruogh'); v.dispatch({ selection: { anchor: a + 3 } }); v.focus(); });
 await wait(500);
 const fit = await ev(() => {
-  const f = document.querySelector('.main-pane .ed-pane') || document.querySelector('.main-pane'), s = f?.querySelector('.spell-bar');
+  const f = document.querySelector('.main-pane .ed-pane') || document.querySelector('.main-pane'), s = f?.querySelector('.spell-box');
   if (!s) return { none: true };
   const fr = f.getBoundingClientRect();
   return { all: [...s.querySelectorAll('button')].every(b => { const r = b.getBoundingClientRect(); return r.width > 0 && r.left >= fr.left - 1 && r.right <= fr.right + 1; }), n: s.querySelectorAll('button').length, w: fr.width };

@@ -34,7 +34,7 @@ export const SECTIONS = [
     ['ul', [
       '**Mouse**: right-click.',
       '**S Pen**: press the pen’s button.',
-      '**Finger**: select text, or tap a misspelled word, then tap the round **⋯** button that appears beside it.',
+      '**Finger**: select text, then tap the round **⋯** button that appears beside it. Tap a misspelled word and its fixes appear just under it, with **⋯** at the end.',
     ]],
     ['h', 'Start the next scene'],
     ['p', 'Press **Next scene** (Ctrl+Shift+Enter). Everything after the cursor moves into a new scene right after this one. **Undo** on the message joins the two again and keeps anything you typed since.'],

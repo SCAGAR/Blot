@@ -1,0 +1,27 @@
+// Spelling fixes float under the misspelled word: the page does not move, so a double tap stays on the word.
+import { open, check, failCount } from './lib.mjs';
+const { browser, page, errs } = await open({ viewport: { width: 1200, height: 750 }, ctx: { hasTouch: true, isMobile: true } });
+const ev = (fn, arg) => page.evaluate(fn, arg);
+const wait = ms => page.waitForTimeout(ms);
+await ev(() => { const d = Object.values(__blot.S.p.nodes).find(n => n.type === 'doc' && __blot.store.rootOf(n.id) === 'manuscript'); __blot.store.select(d.id); __blot.store.setText(d.id, 'Heavy boots thumped.\nHe was in the crowded roro and leaned.', 'tool'); });
+await wait(2000);
+const word = page.locator('.cm-content .lens-spell').first();
+const before = await word.boundingBox();
+await page.touchscreen.tap(before.x + before.width / 2, before.y + before.height / 2);
+await wait(700);
+const after = await word.boundingBox(), box = await page.locator('.spell-box').boundingBox();
+check('the box appears', !!box);
+check('the page does not move', Math.abs(after.y - before.y) < 1, `${before.y} ${after.y}`);
+check('it sits just under the word', box && box.y > after.y + after.height && box.y < after.y + after.height + 60, JSON.stringify([after, box]));
+check('no hover label with a finger', await word.getAttribute('title') === null);
+await page.touchscreen.tap(before.x + before.width / 2, before.y + before.height / 2);
+await wait(500);
+check('a second tap stays on the word', await ev(() => { const s = __blot.ed.api.sel(), t = __blot.ed.api.text(), a = t.indexOf('roro'); return s.from >= a && s.to <= a + 4; }));
+await page.screenshot({ path: '/tmp/claude-0/s/075784734326/scratchpad/spellbox.png' });
+await page.locator('.spell-box button:has-text("Add")').tap();
+await wait(500);
+check('adding the word clears the box and the underline', await page.locator('.spell-box').count() === 0 && await page.locator('.cm-content .lens-spell').count() === 0);
+check('no errors', !errs.length, errs[0]);
+await browser.close();
+console.log(failCount() ? failCount() + ' FAILED' : 'ALL PASSED');
+process.exit(failCount() ? 1 : 0);

@@ -19,8 +19,8 @@ await ev(() => { const v = __blot.ed.api.view; const a = v.state.doc.toString().
 await wait(500);
 const spelled = await ev(() => !!__blot.S.ui.spellAt);
 if (spelled) {
-  check('the cursor on a misspelled word shows the button too', await page.locator('.touch-menu').isVisible());
-  await page.locator('.touch-menu').tap(); await wait(300);
+  check('the cursor on a misspelled word shows the fixes, with the button in them', await page.locator('.spell-box .spell-more').isVisible() && await page.locator('.touch-menu').count() === 0);
+  await page.locator('.spell-more').tap(); await wait(300);
   check('and the menu offers the spelling fixes', await page.locator('.menu :text("is not in the dictionary")').count() === 1 && await page.locator('.menu button:has-text("stone")').count() === 1);
 } else console.log('skip spelling: no dictionary in this run');
 console.log(errs.length ? 'ERRORS:\n' + errs.join('\n') : 'no page errors');

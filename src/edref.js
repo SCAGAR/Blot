@@ -141,7 +141,7 @@ export function markExtra(api, docId) {
   if (!api || !docId || api.plain) return;
   const ranges = [];
   if (S.prefs.wikiMarks !== false) { const cm = castOf(docId); for (const h of mentionsIn(docId)) ranges.push({ kind: 'wiki', from: h.from, to: h.to, wid: h.id, mention: cm.get(h.id) === 'm' }); }
-  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) for (const m of misspellings(api.text(), N(docId)?.spellIgnore)) ranges.push({ kind: 'spell', from: m.from, to: m.to, msg: 'Not in the dictionary' }); }
+  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) for (const m of misspellings(api.text(), N(docId)?.spellIgnore)) ranges.push({ kind: 'spell', from: m.from, to: m.to }); }
   api.setLens(ranges);
 }
 // remove a highlight and its note, keeping the text
@@ -249,7 +249,7 @@ export function runLens() {
   if (!api) return;
   const cm = ed.id ? castOf(ed.id) : null;
   const wiki = S.prefs.wikiMarks !== false && ed.id ? mentionsIn(ed.id).map(h => ({ kind: 'wiki', from: h.from, to: h.to, wid: h.id, mention: cm.get(h.id) === 'm' })) : [];
-  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) { lensInfo.spell = misspellings(api.text(), N(ed.id)?.spellIgnore); for (const m of lensInfo.spell) wiki.push({ kind: 'spell', from: m.from, to: m.to, msg: 'Not in the dictionary' }); } } else lensInfo.spell = [];
+  if (S.prefs.spell !== false) { loadSpell(); if (spellReady()) { lensInfo.spell = misspellings(api.text(), N(ed.id)?.spellIgnore); for (const m of lensInfo.spell) wiki.push({ kind: 'spell', from: m.from, to: m.to }); } } else lensInfo.spell = [];
   if (!S.prefs.lensOn) {
     lensInfo.ranges = [];
     api.setLens(holdBack(api, wiki));
