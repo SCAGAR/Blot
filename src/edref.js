@@ -162,7 +162,7 @@ export function sentenceAt(text, at) {
   while (b < text.length && !/[.!?…\n]/.test(text[b])) b++;
   return text.slice(a, Math.min(text.length, b + 1)).trim().slice(0, 200);
 }
-export const LENS_NAMES = { filter: 'Filter word', adverb: 'Adverb', repeat: 'Close repeat', long: 'Long sentence', mech: 'Slip' };
+export const LENS_NAMES = { filter: 'Filter word', repeat: 'Close repeat', long: 'Long sentence', mech: 'Slip' };
 const ignoreKey = (text, r) => ({ k: r.kind, w: text.slice(r.from, r.to).slice(0, 80), s: sentenceAt(text, r.from) });
 const sameKey = (a, b) => a.k === b.k && a.w === b.w && a.s === b.s;
 export function lensIgnore(id, r) {

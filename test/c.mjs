@@ -112,8 +112,8 @@ const sched = await ev(() => { /* schedule maths: 3 daily then Mon/Wed/Fri */ re
 await page.click('.row:has-text("Scene 1")');
 await page.click('.fmt button[title="Prose lens"]');
 await wait(300);
-const lens = await ev(() => ({ f: document.querySelectorAll('.lens-filter').length, a: document.querySelectorAll('.lens-adverb').length, m: document.querySelectorAll('.lens-mech').length }));
-check('lens flags filter words, adverbs, doubled word', lens.f >= 3 && lens.a >= 2 && lens.m >= 1, JSON.stringify(lens));
+const lens = await ev(() => ({ f: document.querySelectorAll('.lens-filter').length, m: document.querySelectorAll('.lens-mech').length }));
+check('lens flags filter words, doubled word', lens.f >= 3 && lens.m >= 1, JSON.stringify(lens));
 await page.screenshot({ path: 'test/lens.png' });
 
 // ---------- grammar (server mocked) ----------

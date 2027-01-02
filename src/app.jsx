@@ -1279,7 +1279,7 @@ function MarksTab({ n }) {
 function KeptFlags({ n }) {
   const ch = n.parent && N(n.parent)?.type === 'folder' ? N(n.parent) : null;
   const ids = [n.id, ...(ch ? ch.children.filter(c => c !== n.id && N(c)?.type === 'doc') : [])];
-  const groups = ids.map(id => [id, N(id)?.lensIgnore || []]).filter(([, l]) => l.length);
+  const groups = ids.map(id => [id, (N(id)?.lensIgnore || []).filter(k => LENS_NAMES[k.k])]).filter(([, l]) => l.length);
   const total = groups.reduce((a, [, l]) => a + l.length, 0);
   return (
     <details class="kept" open={total > 0 && total < 8}>
@@ -1304,7 +1304,7 @@ function CheckTab({ n }) {
   const dictRef = useRef();
   const p = S.prefs, lens = p.lens;
   const c = lensInfo.counts;
-  const kinds = [['filter', 'Filter words', 'just, really, seemed, began to'], ['adverb', 'Adverbs', 'words ending in -ly'], ['repeat', 'Close repeats', 'the same word again within a few lines'],
+  const kinds = [['filter', 'Filter words', 'just, really, seemed, began to'], ['repeat', 'Close repeats', 'the same word again within a few lines'],
     ['long', 'Long sentences', 'over 35 words'], ['mech', 'Slips', 'doubled words, stray spaces, unpaired quotes'], ['dialogue', 'Tint dialogue', 'see the balance of talk and narration']];
   const setKind = (k, v) => { setPref('lens', { ...lens, [k]: v }); runLens(); };
   const gram = ed.api && n.type === 'doc' ? ed.api.grammar() : [];

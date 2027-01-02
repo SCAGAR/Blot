@@ -7,10 +7,6 @@ const FILTER = ['just', 'really', 'very', 'quite', 'rather', 'somewhat', 'sudden
   'perhaps', 'maybe', 'somehow', 'began to', 'started to', 'managed to', 'tried to', 'a bit', 'sort of', 'kind of', 'in order to',
   'could see', 'could hear', 'could feel', 'there was', 'there were'];
 const FILTER_RX = new RegExp('\\b(' + FILTER.join('|') + ')\\b', 'gi');
-const NOT_ADVERB = new Set(['only', 'family', 'early', 'likely', 'unlikely', 'lonely', 'lovely', 'ugly', 'holy', 'belly', 'silly', 'fly', 'july', 'reply',
-  'supply', 'apply', 'ally', 'bully', 'jelly', 'rely', 'daily', 'friendly', 'elderly', 'deadly', 'costly', 'lively', 'curly', 'hilly', 'chilly',
-  'smelly', 'wobbly', 'assembly', 'anomaly', 'butterfly', 'italy', 'monopoly', 'folly', 'jolly', 'rally', 'tally', 'bodily', 'kindly', 'orderly',
-  'ghostly', 'heavenly', 'worldly', 'comply', 'imply', 'multiply', 'ply', 'sly', 'gully', 'wily', 'oily', 'lily', 'emily', 'billy', 'molly', 'holly', 'sally', 'weekly', 'monthly', 'yearly', 'hourly', 'nightly', 'homely', 'beastly', 'cowardly', 'scholarly', 'unruly', 'prickly', 'crumbly', 'bubbly', 'cuddly', 'giggly', 'measly', 'pebbly', 'stubbly', 'wrinkly', 'burly', 'surly', 'gnarly', 'pearly', 'manly', 'womanly', 'saintly', 'stately', 'timely', 'shapely', 'sickly', 'bristly', 'gristly', 'thistly', 'dragonfly', 'firefly']);
 const STOP = new Set(['that', 'this', 'with', 'from', 'have', 'were', 'they', 'them', 'their', 'there', 'then', 'than', 'what', 'when', 'where', 'which',
   'while', 'would', 'could', 'should', 'into', 'been', 'your', 'about', 'over', 'back', 'down', 'like', 'more', 'some', 'only', 'even', 'just',
   'still', 'will', 'said', 'through', 'before', 'after', 'again', 'around', 'because', 'other', 'himself', 'herself', 'itself', 'those', 'these',
@@ -22,15 +18,11 @@ const mask = maskMarkup;
 
 export function analyze(text, on) {
   const src = mask(text);
-  const ranges = [], counts = { filter: 0, adverb: 0, repeat: 0, long: 0, mech: 0 };
+  const ranges = [], counts = { filter: 0, repeat: 0, long: 0, mech: 0 };
   const push = (kind, from, to, msg) => { ranges.push({ kind, from, to, msg }); counts[kind] = (counts[kind] || 0) + 1; };
   let m;
 
   if (on.filter) { FILTER_RX.lastIndex = 0; while ((m = FILTER_RX.exec(src))) push('filter', m.index, m.index + m[0].length, 'Filter word'); }
-  if (on.adverb) {
-    const rx = /\b[A-Za-z]{3,}ly\b/g;
-    while ((m = rx.exec(src))) if (!NOT_ADVERB.has(m[0].toLowerCase())) push('adverb', m.index, m.index + m[0].length, 'Adverb');
-  }
 
   // word list with positions, used for repeats and the frequency table
   const words = [];

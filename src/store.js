@@ -63,7 +63,7 @@ const DEFAULT_PREFS = {
   theme: '', font: 'serif', size: 19, lh: 1.75, gap: 0.85, width: 680,
   typewriter: false, dim: false, smart: true, para: true, plain: false,
   ltUrl: 'https://api.languagetool.org/v2', ltLang: 'en-US', ltOk: false,
-  lens: { filter: true, adverb: true, repeat: true, long: true, dialogue: false, mech: true },
+  lens: { filter: true, repeat: true, long: true, dialogue: false, mech: true },
   lensOn: false, wikiMarks: true, inkFinger: false, deviceId: '', last: '',
 };
 const savePrefsD = debounce(() => db.put('kv', S.prefs, 'prefs').catch(console.error), 300);
