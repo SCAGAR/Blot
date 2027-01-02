@@ -393,10 +393,10 @@ function ListEditor({ list, field, withColor }) {
 // [id, name, group]
 export const THEMES = [
   ['paper', 'Paper', 'Light'], ['sepia', 'Sepia', 'Light'], ['frost', 'Frost', 'Light'], ['matcha', 'Matcha', 'Light'], ['jade', 'Jade pavilion', 'Light'], ['parchment', 'Parchment and quill', 'Light'], ['legal', 'Legal pad', 'Light'], ['eink', 'E-ink', 'Light'],
-  ['ink', 'Ink', 'Dark'], ['black', 'OLED black', 'Dark'], ['deepsea', 'Deep sea', 'Dark'], ['twilight', 'Twilight', 'Dark'], ['aurora', 'Aurora', 'Dark'], ['shatter', 'Shatter', 'Dark'], ['grimoire', 'Arcane grimoire', 'Dark'], ['hoard', 'Dragon’s hoard', 'Dark'], ['eclipse', 'Eclipse', 'Dark'],
+  ['ink', 'Ink', 'Dark'], ['black', 'OLED black', 'Dark'], ['deepsea', 'Deep sea', 'Dark'], ['twilight', 'Twilight', 'Dark'], ['aurora', 'Aurora', 'Dark'], ['shatter', 'Shatter', 'Dark'], ['grimoire', 'Arcane grimoire', 'Dark'], ['hoard', 'Dragon’s hoard', 'Dark'], ['eclipse', 'Eclipse', 'Dark'], ['kintsugi', 'Kintsugi', 'Dark'],
   ['cosmos', 'Starfield', 'Live themes'], ['koi', 'Koi pond', 'Live themes'], ['lanterns', 'Sky lanterns', 'Live themes'], ['glass', 'Stained glass', 'Live themes'], ['meadow', 'Rainy meadow', 'Live themes'], ['storm', 'Raging storm', 'Live themes'], ['tokyo', 'Tokyo window', 'Live themes'], ['wetcity', 'Rainy city window', 'Live themes'], ['lofi', 'Lo-fi room', 'Live themes'], ['jelly', 'Jellyfish', 'Live themes'], ['cabin', 'Snowed in', 'Live themes'], ['campfire', 'Campfire', 'Live themes'],
   ['candle', 'Candlelight', 'Late night'], ['darkroom', 'Darkroom', 'Late night'], ['driftwood', 'Driftwood', 'Late night'],
-  ['comic', 'Comic book', 'For fun'], ['desktop95', 'Desktop ’95', 'For fun'], ['chalk', 'Chalkboard', 'For fun'], ['synth', 'Synthwave', 'For fun'], ['terminal', 'Terminal', 'For fun'], ['blueprint', 'Blueprint', 'For fun'], ['gameboy', 'Pocket LCD', 'For fun'],
+  ['comic', 'Comic book', 'For fun'], ['comicnight', 'Comic book, night', 'For fun'], ['manga', 'Manga', 'For fun'], ['mangaink', 'Manga, night', 'For fun'], ['desktop95', 'Desktop ’95', 'For fun'], ['chalk', 'Chalkboard', 'For fun'], ['synth', 'Synthwave', 'For fun'], ['terminal', 'Terminal', 'For fun'], ['blueprint', 'Blueprint', 'For fun'], ['gameboy', 'Pocket LCD', 'For fun'],
   ['custom', 'My own', 'For fun']];
 const THEME_GROUPS = ['Light', 'Dark', 'Live themes', 'Late night', 'For fun'];
 function ThemePicker() {

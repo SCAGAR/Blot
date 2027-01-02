@@ -1,5 +1,10 @@
 # Blot: notes for whoever works on this next
 
+## 2027.01.02b: floating spelling box; manga, comic night and kintsugi themes
+
+- `SpellBox` (app.jsx) replaces the bar above the editor, which pushed the text down between the two taps of a double tap. It holds the touch menu button, so `TouchMenuButton` stays away while it shows. `test/spellbox.mjs`.
+- New themes are CSS only (`comicnight`, `manga`, `mangaink`, `kintsugi`); `test/newthemes.mjs`.
+
 ## 2027.01.02: prose lens draws mid-word; adverb check removed
 
 - The lens could stay blank: `runLens` put itself off while `view.composing`, and Android can keep a composition open for as long as the cursor rests in a word. It now runs regardless, and `holdBack` (edref.js) leaves out only marks touching the word at the cursor while the editor has focus. `test/lensmidword.mjs` covers it.

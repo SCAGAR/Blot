@@ -1,6 +1,8 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2027.01.02';
+export const VERSION = '2027.01.02b';
 export const NEWS = [
+  'Four new themes, none of them moving: Comic book, night (the white parts black), Manga and Manga, night (ink panels with screentone and speed lines), and Kintsugi (black lacquer mended with gold). Find them in Settings, Look.',
+  'Spelling fixes now float just under the misspelled word. The page no longer jumps down when you tap it, so a double tap stays on the word.',
   'Fixed: the prose lens could stay blank on a phone or tablet while the keyboard still had a word in hand. It marks everything else now and gets to that word when you are done with it.',
   'The prose lens no longer marks adverbs, the words ending in -ly.',
   'The manuscript view uses the whole width: the column of scene names on the left is gone. The list button at the top opens it when you want to jump somewhere, on a phone too, and marks where you are.',
