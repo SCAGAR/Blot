@@ -1,5 +1,10 @@
 # Blot: notes for whoever works on this next
 
+## 2027.01.02: prose lens draws mid-word; adverb check removed
+
+- The lens could stay blank: `runLens` put itself off while `view.composing`, and Android can keep a composition open for as long as the cursor rests in a word. It now runs regardless, and `holdBack` (edref.js) leaves out only marks touching the word at the cursor while the editor has focus. `test/lensmidword.mjs` covers it.
+- The adverb kind is gone (lens.js, its row, style and default). Flags kept for it stay in the project but are not listed.
+
 ## Build and test
 
 ```

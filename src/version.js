@@ -1,6 +1,8 @@
 // Shown once after an update, so you know the new version is the one running. Newest first.
-export const VERSION = '2027.01.01d';
+export const VERSION = '2027.01.02';
 export const NEWS = [
+  'Fixed: the prose lens could stay blank on a phone or tablet while the keyboard still had a word in hand. It marks everything else now and gets to that word when you are done with it.',
+  'The prose lens no longer marks adverbs, the words ending in -ly.',
   'The manuscript view uses the whole width: the column of scene names on the left is gone. The list button at the top opens it when you want to jump somewhere, on a phone too, and marks where you are.',
   'Fixed: typing an apostrophe on a phone or tablet keyboard could double the word, as in Aethur’Aethur’s. Blot now waits until the word is finished before it makes the quote curly, and quotes typed that way on a phone come out curly too.',
   'Ctrl+F is now a search first. It looks through the chapter you are in, and Whole book searches every scene and lists them. Replace is one tap away in the same bar, for one match or all, with an Undo.',
